@@ -160,6 +160,22 @@
 #cmproot .qcic{width:90px; text-align:right; font-weight:700; padding:3px 6px}
 #cmproot .prazo{background:var(--okbg); color:var(--ok); border-radius:10px; padding:8px 12px; font-weight:700}
 #cmproot .prazo.fim{background:var(--errbg); color:var(--err)}
+#cmproot .gami{display:grid; grid-template-columns:minmax(260px,1fr) 2fr; gap:12px}
+@media (max-width:800px){#cmproot .gami{grid-template-columns:1fr}}
+#cmproot .gami .eu{border-radius:12px; padding:12px 14px; color:#fff; background:linear-gradient(135deg, var(--brand), var(--brand2)); display:flex; flex-direction:column; gap:6px}
+#cmproot .gami .eu .pts{font-size:34px; font-weight:800; line-height:1}
+#cmproot .gami .eu small{opacity:.9; font-size:12px}
+#cmproot .barra-nivel{height:8px; border-radius:4px; background:rgba(255,255,255,.3); overflow:hidden}
+#cmproot .barra-nivel i{display:block; height:100%; background:#fff}
+#cmproot .nivel{display:inline-block; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; letter-spacing:.03em}
+#cmproot .nivel.Bronze{background:#f1dcc9; color:#7a4a1d} #cmproot .nivel.Prata{background:#e3e7eb; color:#46525d}
+#cmproot .nivel.Ouro{background:#fbe39a; color:#7a5a00} #cmproot .nivel.Diamante{background:#d7ecfb; color:#135c8f}
+#cmproot .eu .nivel{background:#fff; color:var(--brand)}
+#cmproot .intz{margin:4px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:4px}
+#cmproot .intz li{background:var(--bg); border-radius:8px; padding:6px 8px; font-size:12.5px; display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+#cmproot .intz input{width:90px; padding:3px 6px}
+#cmproot .quero{display:flex; gap:4px; align-items:center; justify-content:flex-end}
+#cmproot .quero input{width:80px; text-align:right; padding:4px 6px}
 #cmproot .acform{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; align-items:end}
 @media (min-width:701px){
   #cmproot.app .wrap{height:calc(100dvh - var(--hdr, 130px))}
@@ -207,6 +223,7 @@
     <button role="tab" aria-selected="false" data-tab="lancar">3 · Lançar ciclo</button>
     <button role="tab" aria-selected="false" data-tab="pedido">Pedido por fornecedor</button>
     <button role="tab" aria-selected="false" data-tab="fornec">Fornecedores</button>
+    <button role="tab" aria-selected="false" data-tab="ofertas">Ofertas entre farmácias</button>
     <button role="tab" aria-selected="false" data-tab="curvas">Curvas e listas</button>
     <button role="tab" aria-selected="false" data-tab="param">Parâmetros</button>
     <button role="tab" aria-selected="false" data-tab="regras">Como é calculado</button>
@@ -390,13 +407,45 @@
     </tr></thead><tbody id="linhasCad"></tbody></table></div>
   </section>
 
+  <section id="sec-ofertas" class="card" hidden>
+    <h2>Ofertas entre farmácias</h2>
+    <p class="mut">Publique o que sua farmácia quer vender às parceiras (produto do seu jeito, quantidade, validade e valor por unidade). Para comprar, informe a quantidade na oferta e clique em "Quero comprar": a farmácia que ofertou recebe um e-mail. Quando a venda acontece, ela marca "Venda concluída" e as duas farmácias ganham 1 ponto a cada R$ 100.</p>
+    <div class="gami" id="ofPontos"></div>
+    <div class="bloco">
+      <h3 id="ofFormTit">Nova oferta</h3>
+      <div class="acform" style="grid-template-columns:2.2fr .7fr .9fr 1fr 1fr">
+        <div><label for="ofProduto">Produto</label><input id="ofProduto" placeholder="ex.: minoxidil base, frasco 100 g"></div>
+        <div><label for="ofUnid">Unidade</label><input id="ofUnid" placeholder="G, UN, ML"></div>
+        <div><label for="ofQtd">Quantidade</label><input id="ofQtd" inputmode="decimal"></div>
+        <div><label for="ofValidade">Validade</label><input id="ofValidade" type="date"></div>
+        <div><label for="ofPreco">Valor por unidade (R$)</label><input id="ofPreco" inputmode="decimal" placeholder="0,00"></div>
+      </div>
+      <div><label for="ofObs">Observação (opcional)</label><input id="ofObs" placeholder="lote, condições de pagamento, retirada ou entrega"></div>
+      <div class="row"><button id="ofSalvar">Publicar oferta</button><button class="sec" id="ofCancelar" hidden>Cancelar edição</button><span class="msg" id="ofMsg" role="status"></span></div>
+    </div>
+    <h3 style="font-size:15px">Minhas ofertas</h3>
+    <div class="tw" style="max-height:300px"><table class="tbl"><thead><tr>
+      <th>Produto</th><th class="r">Quantidade</th><th>Validade</th><th class="r">Valor por unidade</th><th class="r">Total</th><th>Situação</th><th></th>
+    </tr></thead><tbody id="linhasMinhas"></tbody></table></div>
+    <div class="row" style="justify-content:space-between"><h3 style="font-size:15px">Ofertas das outras farmácias</h3><div style="flex:0 1 320px"><input id="ofBusca" placeholder="buscar produto ou farmácia"></div></div>
+    <div class="tw" style="max-height:calc(100dvh - var(--hdr, 130px) - 200px)"><table class="tbl"><thead><tr>
+      <th>Produto</th><th>Farmácia</th><th class="r">Disponível</th><th>Validade</th><th class="r">Valor por unidade</th><th>Observação</th><th class="r">Quero comprar</th>
+    </tr></thead><tbody id="linhasDisp"></tbody></table></div>
+    <div id="ofEnviadasBloco" hidden>
+      <h3 style="font-size:15px">Minhas intenções de compra</h3>
+      <div class="tw" style="max-height:260px"><table class="tbl"><thead><tr>
+        <th>Quando</th><th>Produto</th><th>Farmácia</th><th class="r">Quantidade</th><th class="r">Valor</th><th>Situação</th><th>Contato</th>
+      </tr></thead><tbody id="linhasEnviadas"></tbody></table></div>
+    </div>
+  </section>
+
   <section id="sec-acessos" class="card" hidden>
     <h2>Acessos internos</h2>
-    <p class="mut">Cadastre o e-mail e o perfil. O login é por código enviado ao e-mail. Fornecedores são liberados na aba Fornecedores (só com e-mail do cadastro do FórmulaCerta).</p>
+    <p class="mut">Cadastre o e-mail e o perfil. O login é por código enviado ao e-mail. Farmácia parceira: informe o nome da farmácia; ela só vê a aba Ofertas entre farmácias. Fornecedores são liberados na aba Fornecedores (só com e-mail do cadastro do FórmulaCerta).</p>
     <div class="acform">
       <div><label for="aEmail">E-mail</label><input id="aEmail" type="email" placeholder="nome@medicinal..."></div>
-      <div><label for="aNome">Nome</label><input id="aNome"></div>
-      <div><label for="aPapel">Perfil</label><select id="aPapel"><option value="comprador">Comprador</option><option value="producao">Produção</option><option value="admin">Administrador</option></select></div>
+      <div><label for="aNome">Nome (para parceira: nome da farmácia)</label><input id="aNome"></div>
+      <div><label for="aPapel">Perfil</label><select id="aPapel"><option value="comprador">Comprador</option><option value="producao">Produção</option><option value="admin">Administrador</option><option value="parceira">Farmácia parceira</option></select></div>
       <div><button id="aSalvar">Salvar acesso</button></div>
     </div>
     <p class="msg" id="msgAcesso" role="status"></p>
@@ -412,6 +461,7 @@
       <tr><td>Cotar itens do ciclo aberto: preço, quantidade mínima e reduções</td><td class="n">não</td><td class="n">não</td><td class="n">não</td><td class="s">sim</td></tr>
       <tr><td>Montar, lançar e travar ciclos de compras</td><td class="s">sim</td><td class="s">sim</td><td class="n">não</td><td class="n">não</td></tr>
       <tr><td>Liberar e revogar o acesso de fornecedores</td><td class="s">sim</td><td class="s">sim</td><td class="n">não</td><td class="n">não</td></tr>
+      <tr><td>Publicar e ver ofertas entre farmácias (a farmácia parceira só vê esta parte)</td><td class="s">sim</td><td class="s">sim</td><td class="n">não</td><td class="n">não</td></tr>
       <tr><td>Cadastrar e remover acessos internos</td><td class="s">sim</td><td class="n">não</td><td class="n">não</td><td class="n">não</td></tr>
     </table></div>
   </section>
@@ -547,14 +597,15 @@ var COTS = [], COT_CICLO = null, COT_FECHA = null, COT_FECHADA = false;   // cot
 var CAD = null, ACESSOS = null;
 var SEL = new Set();
 var PERFIS = {
-  admin:      {abas:['lista','revisar','lancar','curvas','pedido','param','regras','fornec','acessos'], internos:true,  valores:true,  ajusta:true,  param:true,  curvas:true},
-  comprador:  {abas:['lista','revisar','lancar','pedido','param','regras','fornec'], internos:true, valores:true, ajusta:true, param:false, curvas:false, ocultar:[8, 9, 14]},
+  admin:      {abas:['lista','revisar','lancar','curvas','pedido','ofertas','param','regras','fornec','acessos'], internos:true,  valores:true,  ajusta:true,  param:true,  curvas:true},
+  comprador:  {abas:['lista','revisar','lancar','pedido','ofertas','param','regras','fornec'], internos:true, valores:true, ajusta:true, param:false, curvas:false, ocultar:[8, 9, 14]},
   producao:   {abas:['lista','curvas','param','regras'],        internos:true, valores:false, ajusta:false, param:false, curvas:true},
-  fornecedor: {abas:['lista'], internos:false, valores:false, ajusta:false, param:false, curvas:false, forn:true}
+  fornecedor: {abas:['lista'], internos:false, valores:false, ajusta:false, param:false, curvas:false, forn:true},
+  parceira:   {abas:['ofertas'], internos:false, valores:false, ajusta:false, param:false, curvas:false, parceira:true}
 };
 var PERM = PERFIS.admin;
 var NOME_ST = {montagem:'em montagem', aberto:'aberto para cotação', travado:'travado'};
-var NOME_PAPEL = {admin:'administrador', comprador:'comprador', producao:'produção', fornecedor:'fornecedor'};
+var NOME_PAPEL = {admin:'administrador', comprador:'comprador', producao:'produção', fornecedor:'fornecedor', parceira:'farmácia parceira'};
 var LISTA_REGRA = function(l){
   return l <= 2 ? 'DiasConsumo (F2) ≤ ' + P.cobF2 + ' (controlado: e DiasConsumo (F1+F2) < ' + P.cobGeral + ')'
        : l === 5 ? 'Teve consumo e DiasConsumo (F1+F2) ≤ ' + P.cobGeral : 'DiasConsumo (F1+F2) ≤ ' + P.cobGeral;
@@ -578,7 +629,7 @@ async function inicia(){
   if(!ME || !ME.papel){ limpa(); telaLogin(); erroLogin('Seu e-mail entrou, mas não tem acesso ao Portal de Compras. Fale com o administrador.'); return; }
   PERM = PERFIS[ME.papel] || PERFIS.producao;
   $('cmpLogin').classList.add('hidden'); $('cmpApp').classList.remove('hidden');
-  $('cmpQuem').textContent = ME.email + ' · ' + (PERM.forn ? (ME.fornecedor || cnpjF(ME.cnpj)) : NOME_PAPEL[ME.papel]);
+  $('cmpQuem').textContent = ME.email + ' · ' + (PERM.forn ? (ME.fornecedor || cnpjF(ME.cnpj)) : PERM.parceira ? (ME.nome || 'farmácia parceira') : NOME_PAPEL[ME.papel]);
   aplicarPerfil();
   medir();
   await carregaTudo();
@@ -588,6 +639,7 @@ async function carregaTudo(){
   $('cmpAtualizar').disabled = true;
   if (!prods.length && !COTS.length) $('linhas').innerHTML = '<tr><td colspan="14" class="carregando">Carregando a lista…</td></tr>';
   try{
+    if (PERM.parceira) { await ofertas(); return; }
     if (PERM.forn) { await carregaCotacao(); }
     else {
       if (PERM.ajusta) { try{ await rpc('compras_ciclo_travar_vencidos', {}); }catch(e){} }
@@ -1152,6 +1204,124 @@ $('pfCopiar').addEventListener('click', async function(){
   catch(e){ $('pfMsg').textContent = 'O navegador bloqueou a cópia.'; }
 });
 
+
+/* ---------------- ofertas entre farmácias ---------------- */
+var OF = null, OF_EDIT = null;
+var dataBr = function(d){ return d ? new Date(d + 'T12:00').toLocaleDateString('pt-BR') : '–'; };
+function chipValidade(d){
+  var dias = Math.round((new Date(d + 'T12:00') - new Date()) / 86400000);
+  var cls = dias < 0 ? 'err' : dias <= 30 ? 'err' : dias <= 90 ? 'warn' : 'ok';
+  return dataBr(d) + ' <span class="chip ' + cls + '">' + (dias < 0 ? 'vencida' : dias === 0 ? 'vence hoje' : dias + ' d') + '</span>';
+}
+var PTS = null;
+async function ofertas(){
+  try{ var r = await Promise.all([rpc('compras_ofertas_listar', {}), rpc('compras_pontos', {})]); OF = r[0]; PTS = r[1]; }catch(e){ falha(e); return; }
+  desenhaOfertas(); desenhaPontos();
+}
+function desenhaPontos(){
+  if (!PTS || !PTS.eu) { $('ofPontos').innerHTML = ''; return; }
+  var e = PTS.eu, prog = e.proximo ? Math.round(100 * (e.pontos - e.de) / ((e.pontos - e.de) + e.faltam)) : 100;
+  var mes = PTS.ranking_mes || [];
+  $('ofPontos').innerHTML = '<div class="eu"><div class="row" style="justify-content:space-between"><b>' + esc(PTS.farmacia) + '</b><span class="nivel">' + e.nivel + '</span></div>'
+    + '<div><span class="pts">' + fmtI.format(e.pontos) + '</span> <small>pontos · ' + fmtI.format(e.pos) + 'º lugar</small></div>'
+    + '<div class="barra-nivel"><i style="width:' + prog + '%"></i></div>'
+    + '<small>' + (e.proximo ? 'Faltam ' + fmtI.format(e.faltam) + ' pontos para ' + e.proximo : 'Nível máximo') + ' · próximo ponto em ' + fmtR.format(e.para_proximo_ponto) + '</small>'
+    + '<small>Vendeu ' + fmtR.format(e.vendido) + ' (' + e.vendas + ') · comprou ' + fmtR.format(e.comprado) + ' (' + e.compras + ') · este mês: ' + fmtI.format(e.pontos_mes) + ' pontos</small></div>'
+    + '<div class="bloco" style="padding:10px"><div class="row" style="justify-content:space-between"><h3>Ranking das farmácias</h3><span class="mut" style="font-size:12px">1 ponto a cada R$ 100 vendidos ou comprados · Bronze, Prata (50), Ouro (200), Diamante (500)</span></div>'
+    + '<div class="tw" style="max-height:200px"><table class="tbl"><thead><tr><th>#</th><th>Farmácia</th><th>Nível</th><th class="r">Pontos</th><th class="r">Este mês</th><th class="r">Vendido</th><th class="r">Comprado</th></tr></thead><tbody>'
+    + PTS.ranking.map(function(r){ return '<tr' + (r.farmacia === PTS.farmacia ? ' style="font-weight:700"' : '') + '><td>' + r.pos + 'º' + (r.pos === 1 && r.pontos > 0 ? ' 🏆' : '') + '</td><td>' + esc(r.farmacia) + '</td><td><span class="nivel ' + r.nivel + '">' + r.nivel + '</span></td><td class="r">' + fmtI.format(r.pontos) + '</td><td class="r">' + fmtI.format(r.pontos_mes) + '</td><td class="r">' + fmtR.format(r.vendido) + '</td><td class="r">' + fmtR.format(r.comprado) + '</td></tr>'; }).join('')
+    + '</tbody></table></div>' + (mes.length ? '<p class="mut" style="font-size:12px">Destaque do mês: ' + mes.slice(0, 3).map(function(m){ return m.pos_mes + 'º ' + esc(m.farmacia) + ' (' + m.pontos_mes + ')'; }).join(' · ') + '</p>' : '') + '</div>';
+}
+function desenhaOfertas(){
+  if (!OF) return;
+  $('ofFormTit').textContent = (OF_EDIT ? 'Editar oferta' : 'Nova oferta') + ' · ' + OF.farmacia;
+  $('ofSalvar').textContent = OF_EDIT ? 'Salvar alteração' : 'Publicar oferta';
+  $('ofCancelar').hidden = !OF_EDIT;
+  var ativas = OF.minhas.filter(function(o){ return o.ativo && !o.vencida; });
+  var pend = 0; OF.minhas.forEach(function(o){ (o.interesses || []).forEach(function(i){ if (i.status === 'pendente') pend++; }); });
+  if (PERM.parceira) $('kpis').innerHTML = [['Minhas ofertas ativas', fmtI.format(ativas.length)], ['Valor ofertado', fmtR.format(ativas.reduce(function(s, o){ return s + o.preco * o.quantidade; }, 0))],
+    ['Ofertas de outras farmácias', fmtI.format(OF.disponiveis.length)], ['Intenções aguardando você', fmtI.format(pend)]].map(function(k){ return '<div class="kpi"><small>' + k[0] + '</small><b>' + k[1] + '</b></div>'; }).join('');
+  $('linhasMinhas').innerHTML = OF.minhas.map(function(o){
+    var sit = !o.ativo ? '<span class="chip">encerrada</span>' : o.vencida ? '<span class="chip err">vencida</span>' : '<span class="chip ok">ativa</span>';
+    var ints = (o.interesses || []).map(function(i){
+      var base = '<b>' + esc(i.farmacia) + '</b> quer ' + fmtN.format(i.quantidade) + ' ' + esc(o.unidade || '') + ' · ' + fmtD(i.criado_em) + (i.mensagem ? ' · "' + esc(i.mensagem) + '"' : '') + ' · <a href="mailto:' + esc(i.email) + '">' + esc(i.email) + '</a>';
+      if (i.status === 'vendida') return '<li>' + base + ' <span class="chip ok">vendido ' + fmtN.format(i.qtd_vendida) + ' por ' + fmtR.format(i.valor_venda) + '</span></li>';
+      if (i.status === 'nao_vendida') return '<li>' + base + ' <span class="chip">não vendido</span></li>';
+      return '<li data-int="' + i.id + '">' + base + ' <span class="chip warn">aguardando você</span> · qtd <input data-iq value="' + String(i.quantidade).replace('.', ',') + '" inputmode="decimal"> valor R$ <input data-iv value="' + String(Math.round(i.quantidade * o.preco * 100) / 100).replace('.', ',') + '" inputmode="decimal"> <button class="mini" data-vendeu="1">Venda concluída</button> <button class="rev" data-vendeu="0">não vendeu</button></li>';
+    }).join('');
+    return '<tr data-of="' + o.id + '"><td class="desc"><b>' + esc(o.produto) + '</b>' + (o.observacao ? '<div class="qsug">' + esc(o.observacao) + '</div>' : '') + (ints ? '<ul class="intz">' + ints + '</ul>' : '') + '</td>'
+      + '<td class="r">' + fmtN.format(o.quantidade) + ' ' + esc(o.unidade || '') + '</td><td>' + chipValidade(o.validade) + '</td>'
+      + '<td class="r">' + fmtR.format(o.preco) + '</td><td class="r">' + fmtR.format(o.preco * o.quantidade) + '</td><td>' + sit + '</td>'
+      + '<td><button class="sec mini" data-ofed="' + o.id + '">' + (o.ativo ? 'editar' : 'republicar') + '</button>' + (o.ativo ? ' <button class="rev" data-ofenc="' + o.id + '">encerrar</button>' : '') + '</td></tr>';
+  }).join('') || '<tr><td colspan="7" class="mut">Nenhuma oferta publicada ainda.</td></tr>';
+  var q = $('ofBusca').value.trim().toLowerCase();
+  var disp = OF.disponiveis.filter(function(o){ return !q || (o.produto + ' ' + o.farmacia + ' ' + (o.observacao || '')).toLowerCase().indexOf(q) >= 0; });
+  $('linhasDisp').innerHTML = disp.map(function(o){
+    return '<tr><td class="desc"><b>' + esc(o.produto) + '</b></td><td>' + esc(o.farmacia) + '</td><td class="r">' + fmtN.format(o.quantidade) + ' ' + esc(o.unidade || '') + '</td>'
+      + '<td>' + chipValidade(o.validade) + '</td><td class="r">' + fmtR.format(o.preco) + '</td>'
+      + '<td class="desc">' + esc(o.observacao || '') + '</td>'
+      + '<td data-disp="' + o.id + '"><div class="quero"><input data-qq inputmode="decimal" placeholder="qtd" aria-label="Quantidade que quero comprar de ' + esc(o.produto) + '"> ' + esc(o.unidade || '') + ' <button class="mini" data-quero="' + o.id + '">Quero comprar</button></div>'
+      + '<input data-qm placeholder="mensagem (opcional)" style="margin-top:3px; font-size:12px; padding:3px 6px">'
+      + (o.meu_interesse ? '<div class="qsug">você pediu ' + fmtN.format(o.meu_interesse.quantidade) + ' em ' + fmtD(o.meu_interesse.criado_em) + '</div>' : '') + '</td></tr>';
+  }).join('') || '<tr><td colspan="7" class="mut">' + (q ? 'Nenhuma oferta com essa busca.' : 'Nenhuma oferta de outras farmácias no momento.') + '</td></tr>';
+  var env = OF.enviadas || [];
+  $('ofEnviadasBloco').hidden = !env.length;
+  var ST_INT = {pendente: '<span class="chip warn">aguardando a vendedora</span>', vendida: '<span class="chip ok">venda concluída</span>', nao_vendida: '<span class="chip">não vendido</span>'};
+  $('linhasEnviadas').innerHTML = env.map(function(i){
+    return '<tr><td>' + fmtD(i.criado_em) + '</td><td class="desc">' + esc(i.produto) + '</td><td>' + esc(i.farmacia) + '</td><td class="r">' + fmtN.format(i.quantidade) + ' ' + esc(i.unidade || '') + '</td>'
+      + '<td class="r">' + (i.valor_venda ? fmtR.format(i.valor_venda) : fmtR.format(i.quantidade * i.preco)) + '</td><td>' + (ST_INT[i.status] || '') + (i.email_status === 'pendente' ? ' <span class="chip">e-mail na fila</span>' : '') + '</td>'
+      + '<td><a href="mailto:' + esc(i.contato) + '">' + esc(i.contato) + '</a></td></tr>';
+  }).join('');
+}
+function limpaOferta(){ OF_EDIT = null; ['ofProduto', 'ofUnid', 'ofQtd', 'ofValidade', 'ofPreco', 'ofObs'].forEach(function(id){ $(id).value = ''; }); desenhaOfertas(); }
+$('ofSalvar').addEventListener('click', async function(){
+  var m = $('ofMsg'); m.textContent = ''; m.classList.remove('e');
+  var prod = $('ofProduto').value.trim(), qtd = lerNum($('ofQtd').value), val = $('ofValidade').value, preco = lerNum($('ofPreco').value);
+  var erro = !prod ? 'Informe o produto.' : !(qtd > 0) ? 'Informe a quantidade.' : !val ? 'Informe a validade.' : !(preco > 0) ? 'Informe o valor por unidade.' : '';
+  if (erro) { m.textContent = erro; m.classList.add('e'); return; }
+  $('ofSalvar').disabled = true;
+  try{
+    await rpc('compras_oferta_salvar', {p_id: OF_EDIT, p_produto: prod, p_unidade: $('ofUnid').value.trim(), p_quantidade: qtd, p_validade: val, p_preco: preco, p_observacao: $('ofObs').value.trim()});
+    var era = OF_EDIT; limpaOferta(); await ofertas(); m.textContent = era ? 'Oferta alterada.' : 'Oferta publicada. As outras farmácias já podem ver.';
+  }catch(e){ m.textContent = e.message; m.classList.add('e'); }
+  finally{ $('ofSalvar').disabled = false; }
+});
+$('ofCancelar').addEventListener('click', limpaOferta);
+$('linhasDisp').addEventListener('click', async function(e){
+  var b = e.target.closest('button[data-quero]'); if (!b) return;
+  var td = b.closest('td'), q = lerNum(td.querySelector('input[data-qq]').value), o = OF.disponiveis.find(function(x){ return String(x.id) === b.dataset.quero; });
+  var m = $('ofMsg'); m.classList.remove('e');
+  if (!(q > 0)) { m.textContent = 'Informe a quantidade que quer comprar.'; m.classList.add('e'); td.querySelector('input[data-qq]').focus(); return; }
+  if (o && q > +o.quantidade) { m.textContent = 'A oferta tem ' + fmtN.format(o.quantidade) + ' ' + (o.unidade || '') + '.'; m.classList.add('e'); return; }
+  b.disabled = true;
+  try{ var r = await rpc('compras_oferta_interesse', {p_oferta: +b.dataset.quero, p_quantidade: q, p_mensagem: td.querySelector('input[data-qm]').value.trim()}); await ofertas(); m.textContent = 'Intenção enviada: ' + r.farmacia_ofertante + ' vai receber um e-mail com o seu pedido.'; }
+  catch(er){ m.textContent = er.message; m.classList.add('e'); b.disabled = false; }
+});
+$('linhasMinhas').addEventListener('click', async function(e){
+  var b = e.target.closest('button[data-vendeu]'); if (!b) return;
+  var li = b.closest('li'), vendeu = b.dataset.vendeu === '1', m = $('ofMsg'); m.classList.remove('e');
+  var q = lerNum(li.querySelector('input[data-iq]').value), v = lerNum(li.querySelector('input[data-iv]').value);
+  if (vendeu && !(q > 0 && v > 0)) { m.textContent = 'Informe a quantidade e o valor da venda.'; m.classList.add('e'); return; }
+  b.disabled = true;
+  try{ var r = await rpc('compras_oferta_concluir', {p_interesse: +li.dataset.int, p_vendeu: vendeu, p_quantidade: vendeu ? q : null, p_valor: vendeu ? v : null}); await ofertas();
+    m.textContent = vendeu ? 'Venda de ' + fmtR.format(r.valor) + ' registrada. Pontos somados para as duas farmácias.' : 'Intenção marcada como não vendida.'; }
+  catch(er){ m.textContent = er.message; m.classList.add('e'); b.disabled = false; }
+});
+$('ofBusca').addEventListener('input', desenhaOfertas);
+$('linhasMinhas').addEventListener('click', async function(e){
+  var ed = e.target.closest('button[data-ofed]');
+  if (ed) {
+    var o = OF.minhas.find(function(x){ return String(x.id) === ed.dataset.ofed; }); if (!o) return;
+    OF_EDIT = o.id; $('ofProduto').value = o.produto; $('ofUnid').value = o.unidade || ''; $('ofQtd').value = String(o.quantidade).replace('.', ',');
+    $('ofValidade').value = o.validade; $('ofPreco').value = String(o.preco).replace('.', ','); $('ofObs').value = o.observacao || '';
+    desenhaOfertas(); $('ofProduto').focus(); return;
+  }
+  var en = e.target.closest('button[data-ofenc]'); if (!en) return;
+  if (en.dataset.conf !== '1') { en.dataset.conf = '1'; en.textContent = 'confirmar encerramento'; return; }
+  en.disabled = true;
+  try{ await rpc('compras_oferta_encerrar', {p_id: +en.dataset.ofenc}); await ofertas(); $('ofMsg').textContent = 'Oferta encerrada.'; }catch(er){ falha(er); }
+});
+
 /* ---------------- fornecedores (cadastro FC02000) ---------------- */
 async function cadastro(){
   if (!CAD) {
@@ -1207,6 +1377,7 @@ $('aSalvar').addEventListener('click', async function(){
   var email = $('aEmail').value.trim().toLowerCase();
   $('msgAcesso').textContent = '';
   if (!email || email.indexOf('@') < 1) { $('msgAcesso').textContent = 'Informe um e-mail válido.'; return; }
+  if ($('aPapel').value === 'parceira' && !$('aNome').value.trim()) { $('msgAcesso').textContent = 'Para farmácia parceira, informe o nome da farmácia.'; return; }
   try{
     await rpc('compras_salvar_acesso', {p_email: email, p_papel: $('aPapel').value, p_nome: $('aNome').value.trim() || null, p_cdfnr: null, p_ativo: true});
     $('aEmail').value = ''; $('aNome').value = '';
@@ -1250,9 +1421,9 @@ $('salvarParam').addEventListener('click', async function(){
 /* ---------------- abas e perfil ---------------- */
 R.querySelectorAll('nav.tabs button').forEach(function(b){ b.addEventListener('click', function(){ abrir(b.dataset.tab); }); });
 function abrir(t){
-  if (PERM.abas.indexOf(t) < 0) t = 'lista';
+  if (PERM.abas.indexOf(t) < 0) t = PERM.abas[0];
   R.querySelectorAll('nav.tabs button').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.tab === t); });
-  ['lista','revisar','lancar','curvas','pedido','param','regras','fornec','acessos'].forEach(function(s){ $('sec-' + s).hidden = s !== t; });
+  ['lista','revisar','lancar','curvas','pedido','ofertas','param','regras','fornec','acessos'].forEach(function(s){ $('sec-' + s).hidden = s !== t; });
   R.classList.toggle('app', t === 'lista');
   try{ localStorage.setItem('compras.aba', t); }catch(e){}
   if (!ME) return;
@@ -1260,6 +1431,7 @@ function abrir(t){
   if (t === 'revisar' || t === 'lancar' || (t === 'lista' && PERM.ajusta)) ciclo();
   if (t === 'acessos') acessos();
   if (t === 'pedido') pfFornecedores();
+  if (t === 'ofertas' && !PERM.parceira) ofertas();
 }
 function aplicarPerfil(){
   R.classList.toggle('sem-int', !PERM.internos);
