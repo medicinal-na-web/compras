@@ -176,6 +176,10 @@
 #cmproot .intz input{width:90px; padding:3px 6px}
 #cmproot .quero{display:flex; gap:4px; align-items:center; justify-content:flex-end}
 #cmproot .quero input{width:80px; text-align:right; padding:4px 6px}
+#cmproot .vercomo{display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; background:var(--soft); border-radius:10px; padding:8px 12px; font-size:13px}
+#cmproot .vercomo select{width:auto; min-width:260px}
+#cmproot .demo-faixa{display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; justify-content:space-between; background:#fff4d6; color:#6b4e00; border:2px dashed #e0b400; border-radius:10px; padding:10px 14px; font-weight:600}
+@media (prefers-color-scheme: dark){#cmproot .demo-faixa{background:#3a2f12; color:#f3d27a}}
 #cmproot .acform{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; align-items:end}
 @media (min-width:701px){
   #cmproot.app .wrap{height:calc(100dvh - var(--hdr, 130px))}
@@ -408,6 +412,12 @@
   </section>
 
   <section id="sec-ofertas" class="card" hidden>
+    <div class="vercomo" id="ofVerComo" hidden>
+      <b>Ver a tela como</b>
+      <select id="ofVerSel" aria-label="Ver a tela como"><option value="">Medicinal (você)</option></select>
+      <span class="mut">Mostra a tela que a farmácia vê, só para leitura. A opção de exemplo usa dados fictícios e não grava nada.</span>
+    </div>
+    <div class="demo-faixa" id="ofFaixa" hidden><span id="ofFaixaTxt"></span><button class="sec mini" id="ofSairVer">Sair da visualização</button></div>
     <h2>Ofertas entre farmácias</h2>
     <p class="mut">Publique o que sua farmácia quer vender às parceiras (produto do seu jeito, quantidade, validade e valor por unidade). Para comprar, informe a quantidade na oferta e clique em "Quero comprar": a farmácia que ofertou recebe um e-mail. Quando a venda acontece, ela marca "Venda concluída" e as duas farmácias ganham 1 ponto a cada R$ 100.</p>
     <div class="gami" id="ofPontos"></div>
@@ -1214,9 +1224,75 @@ function chipValidade(d){
   return dataBr(d) + ' <span class="chip ' + cls + '">' + (dias < 0 ? 'vencida' : dias === 0 ? 'vence hoje' : dias + ' d') + '</span>';
 }
 var PTS = null;
+var VER = null, FARMS = null;
 async function ofertas(){
-  try{ var r = await Promise.all([rpc('compras_ofertas_listar', {}), rpc('compras_pontos', {})]); OF = r[0]; PTS = r[1]; }catch(e){ falha(e); return; }
-  desenhaOfertas(); desenhaPontos();
+  try{
+    if (ME.papel === 'admin' && !FARMS) { FARMS = await rpc('compras_farmacias_listar', {}) || []; montaVerComo(); }
+    if (VER && VER.ficticio) { var d = dadosExemplo(); OF = d.ofertas; PTS = d.pontos; }
+    else if (VER) { var v = await rpc('compras_ofertas_ver_como', {p_farmacia: VER.farmacia}); OF = v.ofertas; PTS = v.pontos; }
+    else { var r = await Promise.all([rpc('compras_ofertas_listar', {}), rpc('compras_pontos', {})]); OF = r[0]; PTS = r[1]; }
+  }catch(e){ falha(e); return; }
+  desenhaOfertas(); desenhaPontos(); aplicaVisualizacao();
+}
+function montaVerComo(){
+  $('ofVerComo').hidden = false;
+  $('ofVerSel').innerHTML = '<option value="">Medicinal (você)</option>'
+    + FARMS.map(function(f){ return '<option value="' + esc(f.farmacia) + '">' + esc(f.farmacia) + ' · ' + f.ofertas + (f.ofertas === 1 ? ' oferta' : ' ofertas') + (f.ativa ? '' : ' · acesso inativo') + '</option>'; }).join('')
+    + '<option value="__exemplo__">Farmácia Exemplo (dados fictícios para demonstração)</option>';
+}
+function aplicaVisualizacao(){
+  var on = !!VER;
+  R.classList.toggle('vendo', on);
+  $('ofFaixa').hidden = !on;
+  $('ofVerComo').hidden = on || ME.papel !== 'admin';
+  R.querySelectorAll('nav.tabs button').forEach(function(b){ b.hidden = on ? b.dataset.tab !== 'ofertas' : PERM.abas.indexOf(b.dataset.tab) < 0; });
+  R.querySelector('nav.tabs').hidden = on || PERM.abas.length < 2;
+  if (on) {
+    $('ofFaixaTxt').textContent = 'Visualização: esta é a tela da ' + VER.farmacia + (VER.ficticio ? ' (dados fictícios)' : '') + '. Somente leitura: nada é gravado.';
+    $('cmpQuem').textContent = 'Visualizando como ' + VER.farmacia;
+    R.querySelectorAll('#sec-ofertas input, #sec-ofertas button').forEach(function(x){ if (x.id !== 'ofBusca' && x.id !== 'ofSairVer') x.disabled = true; });
+  } else {
+    $('cmpQuem').textContent = ME.email + ' · ' + (PERM.forn ? (ME.fornecedor || cnpjF(ME.cnpj)) : PERM.parceira ? (ME.nome || 'farmácia parceira') : NOME_PAPEL[ME.papel]);
+    R.querySelectorAll('#sec-ofertas input, #sec-ofertas button').forEach(function(x){ x.disabled = false; });
+  }
+}
+$('ofVerSel').addEventListener('change', function(){
+  var v = $('ofVerSel').value;
+  VER = !v ? null : v === '__exemplo__' ? {farmacia: 'Farmácia Exemplo', ficticio: true} : {farmacia: v};
+  $('ofMsg').textContent = ''; OF_EDIT = null; ofertas();
+});
+$('ofSairVer').addEventListener('click', function(){ VER = null; $('ofVerSel').value = ''; ofertas(); });
+function dadosExemplo(){
+  var hoje = new Date(), d = function(n){ var x = new Date(hoje); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); }, h = function(n){ return new Date(Date.now() - n * 3600000).toISOString(); };
+  var eu = 'Farmácia Exemplo';
+  var minhas = [
+    {id: -1, farmacia: eu, email: 'compras@exemplo', produto: 'MINOXIDIL BASE', unidade: 'G', quantidade: 300, validade: d(240), preco: 1.85, observacao: 'lote 2311, retirada no centro', ativo: true, vencida: false,
+     interesses: [{id: -11, farmacia: 'Farmácia Bela Vista', email: 'contato@belavista', quantidade: 150, mensagem: 'Pago no PIX, retiro amanhã', criado_em: h(3), status: 'pendente'},
+                  {id: -12, farmacia: 'Drogaria Central', email: 'compras@central', quantidade: 200, criado_em: h(50), status: 'vendida', qtd_vendida: 200, valor_venda: 370}]},
+    {id: -2, farmacia: eu, email: 'compras@exemplo', produto: 'VITAMINA D3 1.000.000 UI/G', unidade: 'G', quantidade: 80, validade: d(45), preco: 2.4, observacao: null, ativo: true, vencida: false, interesses: []},
+    {id: -3, farmacia: eu, email: 'compras@exemplo', produto: 'CÁPSULA GELATINOSA Nº 0', unidade: 'UN', quantidade: 0, validade: d(400), preco: 0.03, ativo: false, vencida: false,
+     interesses: [{id: -13, farmacia: 'Farmácia Vida', email: 'farmacia@vida', quantidade: 20000, criado_em: h(120), status: 'vendida', qtd_vendida: 20000, valor_venda: 600}]}
+  ];
+  var disp = [
+    {id: -21, farmacia: 'Farmácia Bela Vista', contato: 'contato@belavista', produto: 'ÁCIDO HIALURÔNICO', unidade: 'G', quantidade: 50, validade: d(300), preco: 12.5, observacao: 'baixo peso molecular'},
+    {id: -22, farmacia: 'Drogaria Central', contato: 'compras@central', produto: 'COLÁGENO VERISOL', unidade: 'G', quantidade: 1000, validade: d(25), preco: 0.42, observacao: 'vence logo, preço especial'},
+    {id: -23, farmacia: 'Farmácia Vida', contato: 'farmacia@vida', produto: 'MELATONINA', unidade: 'G', quantidade: 25, validade: d(180), preco: 9.9, observacao: null, meu_interesse: {quantidade: 10, criado_em: h(30)}},
+    {id: -24, farmacia: 'Medicinal', contato: 'compras@medicinal', produto: 'PULLULAN', unidade: 'G', quantidade: 2000, validade: d(500), preco: 0.21, observacao: 'entrega na região'},
+    {id: -25, farmacia: 'Farmácia Bela Vista', contato: 'contato@belavista', produto: 'FRASCO ÂMBAR 100 ML', unidade: 'UN', quantidade: 300, validade: d(900), preco: 1.1, observacao: null}
+  ];
+  var enviadas = [
+    {produto: 'MELATONINA', farmacia: 'Farmácia Vida', contato: 'farmacia@vida', unidade: 'G', quantidade: 10, preco: 9.9, criado_em: h(30), status: 'pendente', email_status: 'enviado'},
+    {produto: 'BIOTINA', farmacia: 'Drogaria Central', contato: 'compras@central', unidade: 'G', quantidade: 40, preco: 6.5, criado_em: h(200), status: 'vendida', valor_venda: 260, email_status: 'enviado'}
+  ];
+  var nivel = function(p){ return p >= 500 ? {nivel: 'Diamante', de: 500, proximo: null, faltam: null} : p >= 200 ? {nivel: 'Ouro', de: 200, proximo: 'Diamante', faltam: 500 - p} : p >= 50 ? {nivel: 'Prata', de: 50, proximo: 'Ouro', faltam: 200 - p} : {nivel: 'Bronze', de: 0, proximo: 'Prata', faltam: 50 - p}; };
+  var base = [['Drogaria Central', 21480, 9870, 9, 7], ['Farmácia Exemplo', 4970, 1260, 6, 3], ['Farmácia Bela Vista', 3120, 2990, 4, 5], ['Farmácia Vida', 1800, 2400, 3, 4], ['Medicinal', 900, 4100, 2, 6]];
+  var ranking = base.map(function(b, i){ var tot = b[1] + b[2], p = Math.floor(tot / 100); return Object.assign({farmacia: b[0], vendido: b[1], comprado: b[2], vendas: b[3], compras: b[4], pontos: p, pontos_mes: Math.floor(p / 4), pos: i + 1, pos_mes: i + 1}, nivel(p)); });
+  ranking.sort(function(x, y){ return y.pontos - x.pontos; }).forEach(function(r, i){ r.pos = i + 1; });
+  ranking.slice().sort(function(x, y){ return y.pontos_mes - x.pontos_mes; }).forEach(function(r, i){ r.pos_mes = i + 1; });
+  var me = ranking.find(function(r){ return r.farmacia === eu; });
+  return {ofertas: {farmacia: eu, minhas: minhas, disponiveis: disp, enviadas: enviadas},
+          pontos: {farmacia: eu, eu: Object.assign({}, me, {movimentado: me.vendido + me.comprado, para_proximo_ponto: 100 - ((me.vendido + me.comprado) % 100) || 100}), ranking: ranking,
+                   ranking_mes: ranking.slice().sort(function(x, y){ return x.pos_mes - y.pos_mes; }).map(function(r){ return {farmacia: r.farmacia, pontos_mes: r.pontos_mes, pos_mes: r.pos_mes}; })}};
 }
 function desenhaPontos(){
   if (!PTS || !PTS.eu) { $('ofPontos').innerHTML = ''; return; }
@@ -1239,7 +1315,7 @@ function desenhaOfertas(){
   $('ofCancelar').hidden = !OF_EDIT;
   var ativas = OF.minhas.filter(function(o){ return o.ativo && !o.vencida; });
   var pend = 0; OF.minhas.forEach(function(o){ (o.interesses || []).forEach(function(i){ if (i.status === 'pendente') pend++; }); });
-  if (PERM.parceira) $('kpis').innerHTML = [['Minhas ofertas ativas', fmtI.format(ativas.length)], ['Valor ofertado', fmtR.format(ativas.reduce(function(s, o){ return s + o.preco * o.quantidade; }, 0))],
+  if (PERM.parceira || VER) $('kpis').innerHTML = [['Minhas ofertas ativas', fmtI.format(ativas.length)], ['Valor ofertado', fmtR.format(ativas.reduce(function(s, o){ return s + o.preco * o.quantidade; }, 0))],
     ['Ofertas de outras farmácias', fmtI.format(OF.disponiveis.length)], ['Intenções aguardando você', fmtI.format(pend)]].map(function(k){ return '<div class="kpi"><small>' + k[0] + '</small><b>' + k[1] + '</b></div>'; }).join('');
   $('linhasMinhas').innerHTML = OF.minhas.map(function(o){
     var sit = !o.ativo ? '<span class="chip">encerrada</span>' : o.vencida ? '<span class="chip err">vencida</span>' : '<span class="chip ok">ativa</span>';
@@ -1422,6 +1498,7 @@ $('salvarParam').addEventListener('click', async function(){
 R.querySelectorAll('nav.tabs button').forEach(function(b){ b.addEventListener('click', function(){ abrir(b.dataset.tab); }); });
 function abrir(t){
   if (PERM.abas.indexOf(t) < 0) t = PERM.abas[0];
+  if (t !== 'ofertas' && VER) { VER = null; try{ $('ofVerSel').value = ''; aplicaVisualizacao(); }catch(e){} }
   R.querySelectorAll('nav.tabs button').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.tab === t); });
   ['lista','revisar','lancar','curvas','pedido','ofertas','param','regras','fornec','acessos'].forEach(function(s){ $('sec-' + s).hidden = s !== t; });
   R.classList.toggle('app', t === 'lista');
