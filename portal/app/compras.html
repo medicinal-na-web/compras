@@ -112,8 +112,8 @@
 #cmproot button.perigo{color:var(--err)}
 #cmproot .aviso{background:var(--soft); border-radius:10px; padding:8px 12px; font-size:13px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center}
 #cmproot .aviso select{width:auto}
-#cmproot.sem-int #tbl tr > :nth-child(n+3):nth-child(-n+9){display:none}
-#cmproot.sem-val #tbl tr > :nth-child(n+11){display:none}
+#cmproot.sem-int #tbl tr > :nth-child(n+3):nth-child(-n+10){display:none}
+#cmproot.sem-val #tbl tr > :nth-child(n+12){display:none}
 #cmproot.so-forn .filtros,#cmproot.so-forn .cobfiltro,#cmproot.sem-val .legenda,#cmproot.sem-val .val{display:none}
 #cmproot .perm{border-collapse:collapse; width:100%; font-size:13px}
 #cmproot .perm th,#cmproot .perm td{border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top}
@@ -263,7 +263,7 @@
       <div class="val"><label for="fForn">Fornecedor (último lote)</label><select id="fForn"><option value="">Todos</option></select></div>
     </div>
     <div class="cobfiltro">
-      <div class="ctipo"><label for="fCobTipo">Filtrar por</label><select id="fCobTipo"><option value="dg" selected>DiasConsumo (F1+F2)</option><option value="d2">DiasConsumo (F2)</option></select></div>
+      <div class="ctipo"><label for="fCobTipo">Filtrar por</label><select id="fCobTipo"><option value="dg" selected>DiasConsumo (F1+F2)</option><option value="d2">DiasConsumo (F2)</option><option value="d1">DiasConsumo (F1)</option></select></div>
       <div class="cdias"><label for="fCobMin">De (dias)</label><input id="fCobMin" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
       <div class="cdias"><label for="fCobMax">Até (dias)</label><input id="fCobMax" type="number" min="0" step="1" inputmode="numeric" placeholder="sem limite"></div>
       <div class="row" id="atalhos" aria-label="Atalhos de DiasConsumo">
@@ -291,6 +291,7 @@
       <th data-k="media" class="r" title="30 × consumo por dia. Consumo por dia = (consumo de 30 dias + consumo de 90 dias) ÷ 120">Consumo30D</th>
       <th data-k="dg" class="r" title="Dias que o estoque aguenta: (estoque F1 × peso + estoque F2) ÷ consumo por dia">DiasConsumo<br>(F1+F2)</th>
       <th data-k="d2" class="r" title="Dias que o estoque da filial 2 aguenta: estoque F2 ÷ consumo por dia">DiasConsumo<br>(F2)</th>
+      <th data-k="d1" class="r" title="Dias que o estoque da filial 1 aguenta: estoque F1 ÷ consumo por dia. Decide a compra das listas 1, 2 e 3.">DiasConsumo<br>(F1)</th>
       <th data-k="qtdF" class="r" title="Sugestão do cálculo. Ajuste com − e + ou digitando.">Quantidade</th>
       <th data-k="prcomn" class="r">Preço compra</th>
       <th data-k="total" class="r" aria-sort="descending">Total</th>
@@ -315,8 +316,8 @@
     <h2>Parâmetros da lista</h2>
     <p class="mut" id="paramInfo"></p>
     <div class="params">
-      <div><label for="pCobGeral">DiasConsumo (F1+F2) máximo</label><input id="pCobGeral" type="number" min="0" step="1"><p>Listas 3, 4 e 5 compram quando o DiasConsumo (F1+F2) fica até este valor. Listas 1 e 2 usam para controlados.</p></div>
-      <div><label for="pCobF2">DiasConsumo (F2) máximo</label><input id="pCobF2" type="number" min="0" step="1"><p>Listas 1 e 2. Era 45; foi reduzido para 30 em 15/12/2025, com a orientação de voltar para 45 assim que possível.</p></div>
+      <div><label for="pCobGeral">Limite geral de dias (lista 3 pela F1; listas 4 e 5 pela F1+F2)</label><input id="pCobGeral" type="number" min="0" step="1"><p>Listas 3, 4 e 5 compram quando o DiasConsumo (F1+F2) fica até este valor. Listas 1 e 2 usam para controlados.</p></div>
+      <div><label for="pCobF2">DiasConsumo (F1) máximo · listas 1 e 2</label><input id="pCobF2" type="number" min="0" step="1"><p>Listas 1 e 2 compram quando o estoque da filial 1 dura até este número de dias (desde 30/11/2026 só a filial 1 conta). Era 45; foi reduzido para 30 em 15/12/2025.</p></div>
       <div><label for="pPeso">Peso do estoque da filial 1</label><input id="pPeso" type="number" min="0" max="1" step="0.05"><p>DiasConsumo (F1+F2) = (estoque F1 × peso + estoque F2) ÷ consumo por dia.</p></div>
       <div><label for="pDias">Dias de compra</label><input id="pDias" type="number" min="1" step="1"><p>Quantidade = consumo por dia × dias, arredondada para cima até a próxima embalagem. Ajustes manuais da quantidade continuam valendo.</p></div>
       <div><label for="pCorteA">Corte da curva A</label><input id="pCorteA" type="number" min="0" max="1" step="0.01"><p>Produtos que somam até esta fração do total acumulado.</p></div>
@@ -485,8 +486,8 @@
         <li><b>Lista</b> pela soma das notas (A = 3, B = 2, C = 1): 8–9 → Lista 1; 6–7 → Lista 2; 5 → Lista 3; 4 → Lista 4; 3 (C/C/C) → Lista 5.</li>
         <li><b>Consumo por dia</b> = (consumo de 30 dias + consumo de 90 dias) ÷ 120. Os últimos 30 dias contam em dobro.</li>
         <li><b>Consumo30D</b> = 30 × consumo por dia.</li>
-        <li><b>DiasConsumo (F1+F2)</b> = (estoque F1 × peso + estoque F2) ÷ consumo por dia. <b>DiasConsumo (F2)</b> = estoque F2 ÷ consumo por dia.</li>
-        <li><b>Indicação</b>: Listas 3–5 compram com DiasConsumo (F1+F2) até o limite geral (Lista 5 só se teve consumo). Listas 1–2 compram com DiasConsumo (F2) até o limite da filial 2; se o produto for controlado, o DiasConsumo (F1+F2) também precisa estar abaixo do limite geral.</li>
+        <li><b>DiasConsumo (F1)</b> = estoque F1 ÷ consumo por dia. <b>DiasConsumo (F1+F2)</b> = (estoque F1 × peso + estoque F2) ÷ consumo por dia. <b>DiasConsumo (F2)</b> = estoque F2 ÷ consumo por dia (só informativo).</li>
+        <li><b>Indicação</b> (desde 30/11/2026, listas 1, 2 e 3 olham só o estoque da filial 1): Listas 1–2 compram com DiasConsumo (F1) até o limite das listas 1 e 2 (30). Lista 3 compra com DiasConsumo (F1) até o limite geral (45). Listas 4–5 compram com DiasConsumo (F1+F2) até o limite geral (Lista 5 só se teve consumo).</li>
         <li><b>Quantidade</b> = consumo por dia × dias de compra, arredondada para cima: 1, 5, 10, 25, 50, 100, 250, 500, 1.000, 2.500, 5.000, 10.000, 25.000, 50.000, 100.000, 150.000, 300.000.</li>
         <li><b>Ajuste da quantidade</b>: os botões − e + andam em passos conforme a sugestão: a partir de 25.000, de 5.000 em 5.000; de 2.500 a 10.000, de 500 em 500; de 500 a 1.000, de 50 em 50; de 50 a 250, de 10 em 10; abaixo de 50, de 1 em 1. Também dá para digitar o valor.</li>
         <li><b>Ciclo de compras</b>: o comprador filtra a lista, marca os itens (o quadradinho do cabeçalho marca todos do filtro), desmarca o que não deve entrar e clica em "Aplicar ao ciclo". Repete com outros filtros. Ao lançar, o ciclo abre a cotação e envia convite por e-mail aos fornecedores com acesso liberado; ainda aceita itens, que ficam marcados como adicionados após a abertura e geram e-mail aos fornecedores. Desmarcar um item do ciclo aberto o retira (fica inativo) e avisa os fornecedores. Só existe um ciclo ativo por vez. Ao travar, não entra nem sai mais nada.</li>
@@ -608,7 +609,7 @@ var CAD = null, ACESSOS = null;
 var SEL = new Set();
 var PERFIS = {
   admin:      {abas:['lista','revisar','lancar','curvas','pedido','ofertas','param','regras','fornec','acessos'], internos:true,  valores:true,  ajusta:true,  param:true,  curvas:true},
-  comprador:  {abas:['lista','revisar','lancar','pedido','ofertas','param','regras','fornec'], internos:true, valores:true, ajusta:true, param:false, curvas:false, ocultar:[8, 9, 14]},
+  comprador:  {abas:['lista','revisar','lancar','pedido','ofertas','param','regras','fornec'], internos:true, valores:true, ajusta:true, param:false, curvas:false, ocultar:[8, 9, 10, 15]},
   producao:   {abas:['lista','curvas','param','regras'],        internos:true, valores:false, ajusta:false, param:false, curvas:true},
   fornecedor: {abas:['lista'], internos:false, valores:false, ajusta:false, param:false, curvas:false, forn:true},
   parceira:   {abas:['ofertas'], internos:false, valores:false, ajusta:false, param:false, curvas:false, parceira:true}
@@ -617,7 +618,7 @@ var PERM = PERFIS.admin;
 var NOME_ST = {montagem:'em montagem', aberto:'aberto para cotação', travado:'travado'};
 var NOME_PAPEL = {admin:'administrador', comprador:'comprador', producao:'produção', fornecedor:'fornecedor', parceira:'farmácia parceira'};
 var LISTA_REGRA = function(l){
-  return l <= 2 ? 'DiasConsumo (F2) ≤ ' + P.cobF2 + ' (controlado: e DiasConsumo (F1+F2) < ' + P.cobGeral + ')'
+  return l <= 2 ? 'DiasConsumo (F1) ≤ ' + P.cobF2 : l === 3 ? 'DiasConsumo (F1) ≤ ' + P.cobGeral
        : l === 5 ? 'Teve consumo e DiasConsumo (F1+F2) ≤ ' + P.cobGeral : 'DiasConsumo (F1+F2) ≤ ' + P.cobGeral;
 };
 
@@ -647,7 +648,7 @@ async function inicia(){
 async function carregaTudo(){
   limpaFalha();
   $('cmpAtualizar').disabled = true;
-  if (!prods.length && !COTS.length) $('linhas').innerHTML = '<tr><td colspan="14" class="carregando">Carregando a lista…</td></tr>';
+  if (!prods.length && !COTS.length) $('linhas').innerHTML = '<tr><td colspan="15" class="carregando">Carregando a lista…</td></tr>';
   try{
     if (PERM.parceira) { await ofertas(); return; }
     if (PERM.forn) { await carregaCotacao(); }
@@ -674,7 +675,7 @@ function montaLista(d){
   porCd = {};
   prods.forEach(function(p){
     ['e1','e2','f30','f90','media','qtd','qtdF','prcomn'].forEach(function(k){ p[k] = p[k] == null ? (k === 'prcomn' && !PERM.valores ? 0 : 0) : Number(p[k]); });
-    p.dg = p.dg == null ? null : Number(p.dg); p.d2 = p.d2 == null ? null : Number(p.d2);
+    p.dg = p.dg == null ? null : Number(p.dg); p.d2 = p.d2 == null ? null : Number(p.d2); p.d1 = p.d1 == null ? null : Number(p.d1);
     p.nf = NOTA[p.cf]; p.nfi = NOTA[p.cfi]; p.nq = NOTA[p.cfr]; p.nota = p.nf + p.nfi + p.nq;
     p.forn = p.forn || (p.cdfnr ? cnpjF(p.cdfnr) : '–');
     p.passo = passoDe(p.qtd || p.qtdF || EMB.find(function(x){ return x >= p.media * 30; }) || 1);
@@ -831,14 +832,14 @@ function tabela(){
       '<td><span class="curvas">' + [p.cf, p.cfi, p.cfr].map(function(c){ return '<i class="c' + c + '">' + c + '</i>'; }).join('') + '</span></td>' +
       '<td class="r">' + fmtN.format(p.e1) + '</td><td class="r">' + fmtN.format(p.e2) + '</td>' +
       '<td class="r">' + fmtM(p.media * 30) + ' ' + esc(p.unida) + '</td>' +
-      '<td class="r">' + cob(p.dg, P.cobGeral) + '</td><td class="r">' + cob(p.d2, P.cobF2) + '</td>' +
+      '<td class="r">' + cob(p.dg, P.cobGeral) + '</td><td class="r">' + cob(p.d2, P.cobF2) + '</td><td class="r">' + cob(p.d1, p.lista <= 2 ? P.cobF2 : P.cobGeral) + '</td>' +
       '<td class="r">' + qtd + '</td>' +
       '<td class="r">' + (p.prcomn ? fmtR.format(p.prcomn) : '<span class="chip warn">sem preço</span>') + '</td>' +
       '<td class="r">' + (p.total ? fmtR.format(p.total) : '–') + '</td>' +
       calor(p) +
       '<td title="' + esc(p.cdfnr ? 'CNPJ ' + cnpjF(p.cdfnr) : '') + '">' + esc(p.forn) + '</td></tr>';
   }).join('');
-  $('linhas').innerHTML = linhas || '<tr><td colspan="14" class="mut">Nenhum produto com esses filtros.</td></tr>';
+  $('linhas').innerHTML = linhas || '<tr><td colspan="15" class="mut">Nenhum produto com esses filtros.</td></tr>';
   var soma = filtrados.reduce(function(s, p){ return s + p.total; }, 0);
   var cMin = $('fCobMin').value, cMax = $('fCobMax').value;
   var cobTxt = cMin || cMax ? ' · ' + ($('fCobTipo').value === 'd2' ? 'DiasConsumo (F2)' : 'DiasConsumo (F1+F2)') + ' ' + (cMin && cMax ? 'de ' + cMin + ' a ' + cMax : cMin ? 'a partir de ' + cMin : 'até ' + cMax) + ' dias (sem consumo fica de fora)' : '';
@@ -1582,7 +1583,7 @@ $('copiar').addEventListener('click', async function(){
     ['Código', function(p){ return p.cdpro; }, 'b'], ['Descrição', function(p){ return p.descr; }, 'b'], ['Unidade', function(p){ return p.unida; }, 'b'],
     ['Lista', function(p){ return p.lista; }, 'i'], ['Curva fin.', function(p){ return p.cf; }, 'c'], ['Curva fís.', function(p){ return p.cfi; }, 'c'], ['Curva freq.', function(p){ return p.cfr; }, 'c'],
     ['Estoque F1', function(p){ return n(p.e1); }, 'i'], ['Estoque F2', function(p){ return n(p.e2); }, 'i'], ['Consumo30D', function(p){ return n(p.media * 30); }, 'i'],
-    ['DiasConsumo (F1+F2)', function(p){ return n(p.dg); }, 'd'], ['DiasConsumo (F2)', function(p){ return n(p.d2); }, 'd'],
+    ['DiasConsumo (F1+F2)', function(p){ return n(p.dg); }, 'd'], ['DiasConsumo (F2)', function(p){ return n(p.d2); }, 'd'], ['DiasConsumo (F1)', function(p){ return n(p.d1); }, 'd'],
     ['Qtd sugerida', function(p){ return p.qtd; }, 'i'], ['Qtd pedido', function(p){ return p.qtdF; }, 'b'],
     ['Preço compra', function(p){ return n(p.prcomn); }, 'v'], ['Total', function(p){ return n(p.total); }, 'v'], ['Impacto no pedido (%)', function(p){ return p.total ? n(p.impacto * 100) : ''; }, 'v'],
     ['Último fornecedor', function(p){ return p.forn; }, 'f'], ['CNPJ do fornecedor', function(p){ return cnpjF(p.cdfnr); }, 'f']

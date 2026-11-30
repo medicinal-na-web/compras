@@ -168,3 +168,18 @@ Esses números precisam ser conferidos contra o Power BI (exportar a matriz para
 - [ ] Confirmar o significado de filial 1 × filial 2 e do peso 0,6 no estoque da filial 1.
 - [ ] Decidir se o limite de 30 dias (ajuste de dezembro) volta para 45 e se deve virar parâmetro editável.
 - [ ] Exportar a matriz do Power BI para validar os números da seção 5.
+
+
+## Mudança de 30/11/2026: listas 1, 2 e 3 pelo estoque da filial 1
+
+A pedido do Ricardo, a decisão de compra das listas 1, 2 e 3 passou a considerar **só o estoque da filial 1**
+(migração `20261130120000_compras_lista_f1.sql`). O painel do Power BI segue a regra antiga.
+
+| Lista | Regra antiga | Regra atual |
+|---|---|---|
+| 1 e 2 | DiasConsumo (F2) ≤ 30 e, se controlado, DiasConsumo (F1+F2) < 45 | DiasConsumo (F1) ≤ 30 |
+| 3 | DiasConsumo (F1+F2) ≤ 45 | DiasConsumo (F1) ≤ 45 |
+| 4 e 5 | DiasConsumo (F1+F2) ≤ 45 (lista 5 só com consumo) | sem mudança |
+
+DiasConsumo (F1) = estoque F1 ÷ consumo por dia. A quantidade sugerida não muda (vem do consumo).
+Nos dados de 30/11, o pedido passou de 324 para 435 itens (152 entraram e 41 saíram, todos nas listas 1 a 3).
