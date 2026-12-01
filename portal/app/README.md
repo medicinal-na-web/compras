@@ -21,6 +21,7 @@ A conta de login é criada pela Edge Function `compras-provisionar-login`, dispa
 | Fornecedores | `compras_listar_fornecedores`, `compras_liberar_fornecedor` |
 | Acessos (admin) | `compras_listar_acessos`, `compras_salvar_acesso` |
 | Parâmetros (admin) | `compras_salvar_parametros` |
+| Vencimentos (admin, comprador, produção) | `compras_vencimentos` (lotes de `compras_lote`, carga `lote` do n8n) |
 
 ## Publicar uma nova versão
 O conteúdo fica em `public._brasa_parts_compras` (partes base64 de 8.000 caracteres) e o CMS lê por
