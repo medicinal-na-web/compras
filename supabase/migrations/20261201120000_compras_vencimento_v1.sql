@@ -80,6 +80,7 @@ begin
                                           rows between unbounded preceding and 1 preceding), 0) as antes
       from public.compras_lote lt
       join public.compras_lista l on l.cdpro = lt.cdpro
+      where lt.saldo >= 0.01   -- restos de fracionamento (0,00001 etc.) ficam de fora
     ),
     calc as (
       select x.*,
