@@ -410,7 +410,7 @@
     <div class="mini-kpis" id="vKpis"></div>
     <div class="row" style="justify-content:space-between"><p class="mut" id="vConta" style="font-size:13px"></p><div class="row"><button class="sec mini" id="vCopiar">Copiar para Excel</button><span class="msg" id="vMsg" role="status"></span></div></div>
     <div class="tw" id="twVenc"><table class="tbl" id="tblVenc"><thead><tr>
-      <th>Cód.</th><th>Descrição</th><th>Filial</th><th>Lote</th><th>Validade</th><th class="r">Saldo</th><th class="r">Consumo/dia</th>
+      <th>Cód.</th><th>Descrição</th><th>Filial</th><th>Lote</th><th>Validade</th><th class="r" title="Mantido o consumo médio, em quantos dias o estoque do produto chega ao fim deste lote. Em vermelho: acaba depois da validade, ou seja, o lote vence antes de ser consumido">Acaba em</th><th class="r">Saldo</th><th class="r">Consumo/dia</th>
       <th class="r" title="Quanto deste lote o consumo gasta até a validade, depois dos lotes que vencem antes">Consome até vencer</th>
       <th class="r" title="Saldo que deve vencer no estoque">Sobra</th><th class="r val">Valor da sobra</th><th>Situação</th><th></th>
     </tr></thead><tbody id="linhasVenc"></tbody></table></div>
@@ -1243,7 +1243,7 @@ var vNorm = function(t){ return String(t || '').toLowerCase().normalize('NFD').r
 var NOME_SIT = {vencido: ['vencido', 'err'], sobra: ['vai vencer com sobra', 'warn'], proximo: ['próximo, o consumo esgota', 'ok']};
 async function vencimentos(){
   $('vMsg').textContent = '';
-  if (!VENC) $('linhasVenc').innerHTML = '<tr><td colspan="12" class="carregando">Carregando os lotes…</td></tr>';
+  if (!VENC) $('linhasVenc').innerHTML = '<tr><td colspan="13" class="carregando">Carregando os lotes…</td></tr>';
   try{ VENC = await rpc('compras_vencimentos', {p_janela: +$('vJanela').value}); vDesenha(); }
   catch(e){ falha(e); }
 }
@@ -1265,6 +1265,12 @@ function vLinhas(){
   });
   return l;
 }
+function vAcaba(x){
+  if (x.situacao === 'vencido') return '–';
+  if (x.zera_em == null) return '<span class="chip warn">sem consumo</span>';
+  var d = +x.zera_em, tarde = d > +x.dias;
+  return '<span class="chip ' + (tarde ? 'err' : 'ok') + '" title="' + (tarde ? 'Vence antes de acabar' : 'Acaba antes de vencer') + '">' + (d <= 0 ? 'hoje' : fmtI.format(d) + ' d') + '</span>';
+}
 function vDesenha(){
   if (!VENC) return;
   var l = vLinhas(), soma = function(arr, k){ return arr.reduce(function(s, x){ return s + (+x[k] || 0); }, 0); };
@@ -1281,6 +1287,7 @@ function vDesenha(){
     return '<tr><td>' + x.cdpro + '</td>' +
       '<td class="desc">' + esc(x.descr) + (x.comprar ? ' <span class="chip" title="Este produto está indicado para compra na lista">na lista de compras</span>' : '') + '</td>' +
       '<td>F' + x.filial + '</td><td>' + esc(x.lote || '–') + '</td><td>' + chipValidade(x.validade) + '</td>' +
+      '<td class="r">' + vAcaba(x) + '</td>' +
       '<td class="r">' + fmtN.format(+x.saldo) + ' ' + un + '</td>' +
       '<td class="r">' + (+x.consumo_dia > 0 ? fmtM(+x.consumo_dia) + ' ' + un : '<span class="chip warn">sem consumo</span>') + '</td>' +
       '<td class="r">' + fmtN.format(+x.consome) + ' ' + un + '</td>' +
@@ -1288,7 +1295,7 @@ function vDesenha(){
       '<td class="r val">' + (+x.valor_sobra > 0 ? fmtR.format(+x.valor_sobra) : '–') + '</td>' +
       '<td><span class="chip ' + s[1] + '">' + s[0] + '</span></td>' +
       '<td>' + (podeOfertar && x.situacao === 'sobra' ? '<button class="sec mini" data-of="' + i + '" title="Abrir a aba Ofertas com este lote preenchido">Ofertar</button>' : '') + '</td></tr>';
-  }).join('') || '<tr><td colspan="12" class="mut">Nenhum lote com esses filtros.</td></tr>';
+  }).join('') || '<tr><td colspan="13" class="mut">Nenhum lote com esses filtros.</td></tr>';
   VENC._tela = l;
 }
 ['vBusca', 'vSit', 'vFilial', 'vOrdem'].forEach(function(id){ $(id).addEventListener('input', vDesenha); });
@@ -1308,9 +1315,9 @@ $('vCopiar').addEventListener('click', async function(){
   if (!VENC) return;
   var n = function(v){ return v == null ? '' : String(Math.round(v * 1000) / 1000).replace('.', ','); };
   var l = vLinhas();
-  var cab = ['Código', 'Descrição', 'Unidade', 'Filial', 'Lote', 'Validade', 'Dias', 'Saldo', 'Consumo/dia', 'Consome até vencer', 'Sobra'].concat(PERM.valores ? ['Valor da sobra'] : []).concat(['Situação']);
+  var cab = ['Código', 'Descrição', 'Unidade', 'Filial', 'Lote', 'Validade', 'Dias', 'Acaba em (dias)', 'Saldo', 'Consumo/dia', 'Consome até vencer', 'Sobra'].concat(PERM.valores ? ['Valor da sobra'] : []).concat(['Situação']);
   var txt = [cab.join('\t')].concat(l.map(function(x){
-    return [x.cdpro, x.descr, x.unida, x.filial, x.lote || '', dataBr(x.validade), x.dias, n(+x.saldo), n(+x.consumo_dia), n(+x.consome), n(+x.sobra)]
+    return [x.cdpro, x.descr, x.unida, x.filial, x.lote || '', dataBr(x.validade), x.dias, x.situacao === 'vencido' || x.zera_em == null ? '' : x.zera_em, n(+x.saldo), n(+x.consumo_dia), n(+x.consome), n(+x.sobra)]
       .concat(PERM.valores ? [n(+x.valor_sobra)] : []).concat([NOME_SIT[x.situacao][0]]).join('\t');
   })).join('\n');
   try{ await navigator.clipboard.writeText(txt); $('vMsg').textContent = fmtI.format(l.length) + ' linhas copiadas. Cole no Excel.'; }
