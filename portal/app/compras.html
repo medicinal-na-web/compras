@@ -1268,7 +1268,7 @@ function vLinhas(){
 function vAcaba(x){
   if (x.situacao === 'vencido') return '–';
   if (x.zera_em == null) return '<span class="chip warn">sem consumo</span>';
-  var d = +x.zera_em, tarde = d > +x.dias;
+  var d = +x.zera_em, tarde = x.situacao === 'sobra';
   return '<span class="chip ' + (tarde ? 'err' : 'ok') + '" title="' + (tarde ? 'Vence antes de acabar' : 'Acaba antes de vencer') + '">' + (d <= 0 ? 'hoje' : fmtI.format(d) + ' d') + '</span>';
 }
 function vDesenha(){

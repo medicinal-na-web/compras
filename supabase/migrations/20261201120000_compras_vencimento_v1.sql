@@ -84,7 +84,9 @@ begin
     calc as (
       select x.*,
              case when dias < 0 then saldo
-                  else greatest(least(saldo - (c * dias - antes), saldo), 0) end as sobra
+                  -- sobra abaixo de 0,0005 (aparece como 0,000) conta como zero
+                  else (select case when s < 0.0005 then 0 else s end
+                        from (select greatest(least(saldo - (c * dias - antes), saldo), 0) as s) z) end as sobra
       from lotes x
     ),
     sit as (
