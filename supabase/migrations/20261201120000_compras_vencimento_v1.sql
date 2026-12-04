@@ -6,8 +6,8 @@
 --
 -- Cálculo (compras_vencimentos), por produto, somando as duas filiais:
 --   consumo por dia = media_consumo_diario da compras_lista ((30d + 90d) / 120, o mesmo da lista de compras)
---   os lotes são consumidos na ordem da validade (primeiro o que vence primeiro); lotes com a mesma
---   validade (ex.: o mesmo lote nas duas filiais) dividem o consumo na proporção do saldo
+--   os lotes são consumidos na ordem da validade (primeiro o que vence primeiro); na mesma validade,
+--   primeiro a filial 1
 --   o que dá para consumir de um lote até vencer = consumo/dia × dias até a validade − saldo dos lotes que vencem antes
 --   (lotes já vencidos não entram nessa fila: não serão consumidos)
 --   sobra = saldo do lote − o que dá para consumir (entre 0 e o saldo): é o que deve vencer no estoque
@@ -71,32 +71,25 @@ begin
     raise exception 'Janela deve ficar entre 0 e 3650 dias' using errcode = '22023';
   end if;
   return (
-    with base as (
+    with lotes as (
+      -- ordem de consumo: validade; na mesma validade, primeiro a filial 1 (decisão de 04/12/2026)
       select lt.cdfil, lt.cdpro, lt.nrlot, lt.validade, lt.saldo,
              l.descr, l.unida, l.situa, l.lista, l.comprar, l.quantidade_compra,
              coalesce(l.media_consumo_diario, 0) as c,
              coalesce(nullif(l.prcomn, 0), l.prcom, 0) as preco,
-             lt.validade - hoje as dias
+             lt.validade - hoje as dias,
+             coalesce(sum(case when lt.validade >= hoje then lt.saldo else 0 end) over (partition by lt.cdpro order by lt.validade, lt.cdfil, lt.nrlot
+                                          rows between unbounded preceding and 1 preceding), 0) as antes
       from public.compras_lote lt
       join public.compras_lista l on l.cdpro = lt.cdpro
       where lt.saldo >= 0.01   -- restos de fracionamento (0,00001 etc.) ficam de fora
-    ),
-    lotes as (
-      -- grupo = lotes do produto com a mesma validade (ex.: mesmo lote nas duas filiais): dividem o consumo
-      -- na proporção do saldo. antes = saldo dos lotes ainda válidos que vencem antes do grupo.
-      select b.*,
-             sum(saldo) over (partition by cdpro, validade) as grupo,
-             coalesce(sum(case when validade >= hoje then saldo else 0 end)
-                      over (partition by cdpro order by validade range between unbounded preceding and current row), 0)
-               - case when validade >= hoje then sum(saldo) over (partition by cdpro, validade) else 0 end as antes
-      from base b
     ),
     calc as (
       select x.*,
              case when dias < 0 then saldo
                   -- sobra abaixo de 0,0005 (aparece como 0,000) conta como zero
                   else (select case when s < 0.0005 then 0 else s end
-                        from (select saldo - saldo / grupo * greatest(least(c * dias - antes, grupo), 0) as s) z) end as sobra
+                        from (select greatest(least(saldo - (c * dias - antes), saldo), 0) as s) z) end as sobra
       from lotes x
     ),
     sit as (
@@ -112,7 +105,7 @@ begin
         'filial', cdfil, 'lote', nullif(nrlot, ''), 'validade', validade, 'dias', dias,
         'saldo', saldo, 'consumo_dia', round(c, 4),
         'consome', round(saldo - sobra, 3), 'sobra', round(sobra, 3),
-        'zera_em', case when c > 0 then round((antes + grupo) / c) end,
+        'zera_em', case when c > 0 then round((antes + saldo) / c) end,
         'comprar', comprar, 'qtd_compra', quantidade_compra,
         'preco', case when vp then preco end,
         'valor_sobra', case when vp then round(sobra * preco, 2) end,
