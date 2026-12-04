@@ -399,18 +399,18 @@
 
   <section id="sec-venc" class="card" hidden>
     <h2>Vencimentos</h2>
-    <p class="mut">Lotes com saldo que já venceram, que vencem dentro do prazo escolhido ou que o consumo não vai esgotar antes da validade. Os lotes são consumidos na ordem da validade, primeiro o que vence primeiro, somando as duas filiais. Consumo por dia = (consumo de 30 dias + consumo de 90 dias) ÷ 120, o mesmo da lista de compras. <b>Sobra</b> = saldo do lote − o que o consumo gasta até a validade: é o que deve vencer no estoque.</p>
+    <p class="mut">Lotes com saldo que já venceram e lotes que vencem dentro do prazo escolhido em "Vence em até", separando os que o consumo não vai esgotar antes da validade (sobra). Os lotes são consumidos na ordem da validade, primeiro o que vence primeiro, somando as duas filiais. Consumo por dia = (consumo de 30 dias + consumo de 90 dias) ÷ 120, o mesmo da lista de compras. <b>Sobra</b> = saldo do lote − o que o consumo gasta até a validade: é o que deve vencer no estoque.</p>
     <div class="filtros">
       <div style="grid-column:span 2"><label for="vBusca">Buscar</label><input id="vBusca" placeholder="código, descrição ou lote"></div>
       <div><label for="vSit">Situação</label><select id="vSit"><option value="">Todas</option><option value="vencido">Vencido</option><option value="sobra">Vai vencer com sobra</option><option value="proximo">Próximo, o consumo esgota</option></select></div>
-      <div><label for="vJanela">Vence em até</label><select id="vJanela"><option value="30">30 dias</option><option value="60">60 dias</option><option value="90" selected>90 dias</option><option value="180">180 dias</option><option value="365">1 ano</option><option value="730">2 anos</option></select></div>
+      <div><label for="vJanela">Vence em até</label><select id="vJanela"><option value="30">30 dias</option><option value="60">60 dias</option><option value="90" selected>90 dias</option><option value="180">180 dias</option><option value="365">1 ano</option><option value="730">2 anos</option><option value="3650">Qualquer validade</option></select></div>
       <div><label for="vFilial">Filial</label><select id="vFilial"><option value="">Todas</option><option value="1">Filial 1</option><option value="2">Filial 2</option></select></div>
       <div><label for="vOrdem">Ordenar por</label><select id="vOrdem"><option value="situacao">Situação e validade</option><option value="validade">Validade</option><option value="valor" class="val">Maior valor da sobra</option><option value="descr">Alfabética</option></select></div>
     </div>
     <div class="mini-kpis" id="vKpis"></div>
     <div class="row" style="justify-content:space-between"><p class="mut" id="vConta" style="font-size:13px"></p><div class="row"><button class="sec mini" id="vCopiar">Copiar para Excel</button><span class="msg" id="vMsg" role="status"></span></div></div>
     <div class="tw" id="twVenc"><table class="tbl" id="tblVenc"><thead><tr>
-      <th>Cód.</th><th>Descrição</th><th>Filial</th><th>Lote</th><th>Validade</th><th class="r" title="Mantido o consumo médio, em quantos dias o estoque do produto chega ao fim deste lote. Em vermelho: acaba depois da validade, ou seja, o lote vence antes de ser consumido">Acaba em</th><th class="r">Saldo</th><th class="r">Consumo/dia</th>
+      <th>Cód.</th><th>Descrição</th><th>Filial</th><th>Lote</th><th>Validade</th><th class="r">Saldo</th><th class="r">Consumo/dia</th>
       <th class="r" title="Quanto deste lote o consumo gasta até a validade, depois dos lotes que vencem antes">Consome até vencer</th>
       <th class="r" title="Saldo que deve vencer no estoque">Sobra</th><th class="r val">Valor da sobra</th><th>Situação</th><th></th>
     </tr></thead><tbody id="linhasVenc"></tbody></table></div>
@@ -1243,7 +1243,7 @@ var vNorm = function(t){ return String(t || '').toLowerCase().normalize('NFD').r
 var NOME_SIT = {vencido: ['vencido', 'err'], sobra: ['vai vencer com sobra', 'warn'], proximo: ['próximo, o consumo esgota', 'ok']};
 async function vencimentos(){
   $('vMsg').textContent = '';
-  if (!VENC) $('linhasVenc').innerHTML = '<tr><td colspan="13" class="carregando">Carregando os lotes…</td></tr>';
+  if (!VENC) $('linhasVenc').innerHTML = '<tr><td colspan="12" class="carregando">Carregando os lotes…</td></tr>';
   try{ VENC = await rpc('compras_vencimentos', {p_janela: +$('vJanela').value}); vDesenha(); }
   catch(e){ falha(e); }
 }
@@ -1265,20 +1265,14 @@ function vLinhas(){
   });
   return l;
 }
-function vAcaba(x){
-  if (x.situacao === 'vencido') return '–';
-  if (x.zera_em == null) return '<span class="chip warn">sem consumo</span>';
-  var d = +x.zera_em, tarde = x.situacao === 'sobra';
-  return '<span class="chip ' + (tarde ? 'err' : 'ok') + '" title="' + (tarde ? 'Vence antes de acabar' : 'Acaba antes de vencer') + '">' + (d <= 0 ? 'hoje' : fmtI.format(d) + ' d') + '</span>';
-}
 function vDesenha(){
   if (!VENC) return;
   var l = vLinhas(), soma = function(arr, k){ return arr.reduce(function(s, x){ return s + (+x[k] || 0); }, 0); };
   var por = {vencido: [], sobra: [], proximo: []}; VENC.lotes.forEach(function(x){ por[x.situacao].push(x); });
   var prodSobra = {}; por.sobra.forEach(function(x){ prodSobra[x.cdpro] = 1; });
-  var k = [['Vencidos', fmtI.format(por.vencido.length) + ' lotes'], ['Vão vencer com sobra', fmtI.format(por.sobra.length) + ' lotes · ' + fmtI.format(Object.keys(prodSobra).length) + ' produtos'],
-           ['Vencem em até ' + VENC.janela + ' d', fmtI.format(por.proximo.length) + ' lotes, consumo esgota']];
-  if (PERM.valores) k.push(['Valor vencido', fmtR.format(soma(por.vencido, 'valor_sobra'))], ['Valor da sobra a vencer', fmtR.format(soma(por.sobra, 'valor_sobra'))]);
+  var k = [['Vencidos', fmtI.format(por.vencido.length) + ' lotes'], ['Vencem com sobra' + (VENC.janela < 3650 ? ' em até ' + VENC.janela + ' d' : ''), fmtI.format(por.sobra.length) + ' lotes · ' + fmtI.format(Object.keys(prodSobra).length) + ' produtos'],
+           ['Consumo esgota' + (VENC.janela < 3650 ? ' (até ' + VENC.janela + ' d)' : ''), fmtI.format(por.proximo.length) + ' lotes']];
+  if (PERM.valores) k.push(['Valor vencido', fmtR.format(soma(por.vencido, 'valor_sobra'))], ['Valor da sobra' + (VENC.janela < 3650 ? ' em até ' + VENC.janela + ' d' : ''), fmtR.format(soma(por.sobra, 'valor_sobra'))]);
   $('vKpis').innerHTML = k.map(function(x){ return '<div class="kpi"><small>' + x[0] + '</small><b>' + x[1] + '</b></div>'; }).join('');
   $('vConta').textContent = fmtI.format(l.length) + ' lotes na tela · lotes atualizados em ' + fmtD(VENC.atualizado_em) + (l.length > 500 ? ' · mostrando os 500 primeiros' : '');
   var podeOfertar = PERM.abas.indexOf('ofertas') >= 0;
@@ -1287,7 +1281,6 @@ function vDesenha(){
     return '<tr><td>' + x.cdpro + '</td>' +
       '<td class="desc">' + esc(x.descr) + (x.comprar ? ' <span class="chip" title="Este produto está indicado para compra na lista">na lista de compras</span>' : '') + '</td>' +
       '<td>F' + x.filial + '</td><td>' + esc(x.lote || '–') + '</td><td>' + chipValidade(x.validade) + '</td>' +
-      '<td class="r">' + vAcaba(x) + '</td>' +
       '<td class="r">' + fmtN.format(+x.saldo) + ' ' + un + '</td>' +
       '<td class="r">' + (+x.consumo_dia > 0 ? fmtM(+x.consumo_dia) + ' ' + un : '<span class="chip warn">sem consumo</span>') + '</td>' +
       '<td class="r">' + fmtN.format(+x.consome) + ' ' + un + '</td>' +
@@ -1295,7 +1288,7 @@ function vDesenha(){
       '<td class="r val">' + (+x.valor_sobra > 0 ? fmtR.format(+x.valor_sobra) : '–') + '</td>' +
       '<td><span class="chip ' + s[1] + '">' + s[0] + '</span></td>' +
       '<td>' + (podeOfertar && x.situacao === 'sobra' ? '<button class="sec mini" data-of="' + i + '" title="Abrir a aba Ofertas com este lote preenchido">Ofertar</button>' : '') + '</td></tr>';
-  }).join('') || '<tr><td colspan="13" class="mut">Nenhum lote com esses filtros.</td></tr>';
+  }).join('') || '<tr><td colspan="12" class="mut">Nenhum lote com esses filtros.</td></tr>';
   VENC._tela = l;
 }
 ['vBusca', 'vSit', 'vFilial', 'vOrdem'].forEach(function(id){ $(id).addEventListener('input', vDesenha); });
@@ -1315,9 +1308,9 @@ $('vCopiar').addEventListener('click', async function(){
   if (!VENC) return;
   var n = function(v){ return v == null ? '' : String(Math.round(v * 1000) / 1000).replace('.', ','); };
   var l = vLinhas();
-  var cab = ['Código', 'Descrição', 'Unidade', 'Filial', 'Lote', 'Validade', 'Dias', 'Acaba em (dias)', 'Saldo', 'Consumo/dia', 'Consome até vencer', 'Sobra'].concat(PERM.valores ? ['Valor da sobra'] : []).concat(['Situação']);
+  var cab = ['Código', 'Descrição', 'Unidade', 'Filial', 'Lote', 'Validade', 'Dias', 'Saldo', 'Consumo/dia', 'Consome até vencer', 'Sobra'].concat(PERM.valores ? ['Valor da sobra'] : []).concat(['Situação']);
   var txt = [cab.join('\t')].concat(l.map(function(x){
-    return [x.cdpro, x.descr, x.unida, x.filial, x.lote || '', dataBr(x.validade), x.dias, x.situacao === 'vencido' || x.zera_em == null ? '' : x.zera_em, n(+x.saldo), n(+x.consumo_dia), n(+x.consome), n(+x.sobra)]
+    return [x.cdpro, x.descr, x.unida, x.filial, x.lote || '', dataBr(x.validade), x.dias, n(+x.saldo), n(+x.consumo_dia), n(+x.consome), n(+x.sobra)]
       .concat(PERM.valores ? [n(+x.valor_sobra)] : []).concat([NOME_SIT[x.situacao][0]]).join('\t');
   })).join('\n');
   try{ await navigator.clipboard.writeText(txt); $('vMsg').textContent = fmtI.format(l.length) + ' linhas copiadas. Cole no Excel.'; }

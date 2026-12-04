@@ -59,15 +59,15 @@ begin
   return jsonb_build_object('tabela', tabela, 'ok', true, 'recebidas', recebidas, 'apagadas', apagadas);
 end $$;
 
--- p_janela: dias à frente para "próximo do vencimento" (lotes com sobra entram em qualquer prazo)
+-- p_janela: só entram lotes que vencem em até p_janela dias (e os já vencidos); 3650 = qualquer validade
 create or replace function public.compras_vencimentos(p_janela integer default 90)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare a public.compras_acesso; vp boolean; hoje date := (now() at time zone 'America/Sao_Paulo')::date;
 begin
   a := public.compras_exige(array['admin', 'comprador', 'producao']);
   vp := a.papel <> 'producao';
-  if p_janela is null or p_janela < 0 or p_janela > 730 then
-    raise exception 'Janela deve ficar entre 0 e 730 dias' using errcode = '22023';
+  if p_janela is null or p_janela < 0 or p_janela > 3650 then
+    raise exception 'Janela deve ficar entre 0 e 3650 dias' using errcode = '22023';
   end if;
   return (
     with lotes as (
@@ -91,7 +91,7 @@ begin
     ),
     sit as (
       select calc.*,
-             case when dias < 0 then 'vencido' when sobra > 0 then 'sobra' when dias <= p_janela then 'proximo' end as situacao
+             case when dias < 0 then 'vencido' when dias > p_janela then null when sobra > 0 then 'sobra' else 'proximo' end as situacao
       from calc
     )
     select jsonb_build_object(
