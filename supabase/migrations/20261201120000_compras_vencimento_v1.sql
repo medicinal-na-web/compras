@@ -8,6 +8,7 @@
 --   consumo por dia = media_consumo_diario da compras_lista ((30d + 90d) / 120, o mesmo da lista de compras)
 --   os lotes são consumidos na ordem da validade (primeiro o que vence primeiro)
 --   o que dá para consumir de um lote até vencer = consumo/dia × dias até a validade − saldo dos lotes que vencem antes
+--   (lotes já vencidos não entram nessa fila: não serão consumidos)
 --   sobra = saldo do lote − o que dá para consumir (entre 0 e o saldo): é o que deve vencer no estoque
 -- Situação: vencido (validade já passou) · vai sobrar (sobra > 0) · próximo (vence dentro da janela, sem sobra).
 
@@ -75,7 +76,7 @@ begin
              coalesce(l.media_consumo_diario, 0) as c,
              coalesce(nullif(l.prcomn, 0), l.prcom, 0) as preco,
              lt.validade - hoje as dias,
-             coalesce(sum(lt.saldo) over (partition by lt.cdpro order by lt.validade, lt.cdfil, lt.nrlot
+             coalesce(sum(case when lt.validade >= hoje then lt.saldo else 0 end) over (partition by lt.cdpro order by lt.validade, lt.cdfil, lt.nrlot
                                           rows between unbounded preceding and 1 preceding), 0) as antes
       from public.compras_lote lt
       join public.compras_lista l on l.cdpro = lt.cdpro
