@@ -266,6 +266,7 @@
 #cmproot nav.tabs .g-neg{--gc:var(--neg)}
 #cmproot nav.tabs .g-forn{--gc:#0f7f7a}
 #cmproot nav.tabs .g-farm{--gc:#2f8a3a}
+#cmproot nav.tabs .g-esp{--gc:#b45309}
 #cmproot nav.tabs .g-plat{--gc:#6b7280}
 /* tabela principal cabe na largura da tela (sem rolagem lateral) */
 #cmproot #tbl th{padding:5px 6px; line-height:1.2}
@@ -276,6 +277,15 @@
 #cmproot #tbl .qed input{width:56px}
 #cmproot #tbl .qed button{padding:2px 6px}
 @media (max-width:1400px){ #cmproot #tbl{font-size:12px} #cmproot #tbl td.desc{min-width:130px} #cmproot #tbl .curvas i{width:15px} }
+#cmproot #tbl .flag{text-align:center; width:1%; padding-inline:6px}
+#cmproot #tbl th.flag{cursor:default}
+#cmproot #tbl th.flag .sel{flex-direction:column; gap:1px; font-size:11px}
+#cmproot #tbl td.flag input{width:16px; height:16px; cursor:pointer; accent-color:var(--err)}
+#cmproot .tbl tr.inativo td.flag{opacity:1}
+#cmproot.sem-ajuste #tbl .flag{display:none}
+#cmproot #acoesConta{flex:0 1 auto; min-width:0; flex-wrap:nowrap}
+#cmproot #acoesConta button{flex:none}
+#cmproot #msgCopia{min-width:0; max-width:460px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 </style>
 <style id="cmpCols"></style>
 
@@ -316,6 +326,8 @@
     </div>
     <div class="grupo g-forn"><span class="gtit">Fornecedor</span>
       <button role="tab" aria-selected="false" data-tab="fornec">Fornecedores</button>
+    </div>
+    <div class="grupo g-esp" title="Pedidos fora do ciclo normal"><span class="gtit">Ciclos especiais</span>
       <button role="tab" aria-selected="false" data-tab="pedido" title="Pedido por fornecedor">Por fornecedor</button>
     </div>
     <div class="grupo g-farm" title="Ofertas entre farmácias parceiras"><span class="gtit">Farmácias</span>
@@ -401,14 +413,14 @@
         <p class="mut" id="conta" style="font-size:13px"></p>
         <div class="legenda"><span>Impacto no pedido</span><span class="barra" aria-hidden="true"></span><span id="pareto"></span></div>
       </div>
-      <div class="row"><button class="sec mini perigo" id="desfazer" hidden></button><button class="sec mini" id="copiar">Copiar para Excel</button><span class="msg" id="msgCopia" role="status"></span></div>
+      <div class="row" id="acoesConta"><button class="sec mini perigo" id="desfazer" hidden></button><button class="sec mini" id="copiar">Copiar para Excel</button><span class="msg" id="msgCopia" role="status"></span></div>
     </div>
     <div class="tw" id="twForn"><table class="tbl" id="tblForn"><thead><tr>
       <th>Descrição</th><th class="r">Quantidade</th><th class="r" title="Menor quantidade que você vende deste item">Qtd. mínima</th>
       <th class="r">Preço por unidade</th><th class="r">Total</th><th title="Quem tem a menor cotação. Some depois que você reduz o preço.">Quem ganha</th>
     </tr></thead><tbody id="linhasForn"></tbody></table></div>
     <div class="tw" id="twMain"><table class="tbl" id="tbl"><thead><tr>
-      <th data-k="cdpro"><span class="sel"><input type="checkbox" id="selTodos" title="Marcar = inativar todos os itens da tela; desmarcar = reativar" aria-label="Inativar ou reativar todos os itens da tela">Cód.</span></th>
+      <th data-k="cdpro">Cód.</th>
       <th data-k="descr">Descrição</th>
       <th data-k="lista" title="Importância: Lista 1 (5 barras, essencial) até Lista 5 (1 barra). Linhas das listas 1, 2 e 3 em amarelo, do mais forte ao mais fraco.">Lista</th>
       <th data-k="nota" title="Financeiro · Físico · Frequência (90 dias)">Curvas<br>(F-Fi-Fr)</th>
@@ -420,6 +432,7 @@
       <th data-k="prcomn" class="r">Preço<br>compra</th>
       <th data-k="total" class="r" aria-sort="descending">Total</th>
       <th data-k="impacto" class="r" title="Participação do item no valor dos itens na tela">Impacto<br>no pedido</th>
+      <th class="flag" title="Marcado = inativo (fora do ciclo). Desmarcado = no ciclo."><label class="sel"><input type="checkbox" id="selTodos" title="Marcar = inativar todos os itens da tela; desmarcar = reativar" aria-label="Inativar ou reativar todos os itens da tela">Tirar</label></th>
       <th data-k="forn" title="Fornecedor do lote de entrada mais recente (FC03140), com o nome do cadastro de fornecedores (FC02000)">Último<br>fornecedor</th>
     </tr></thead><tbody id="linhas"></tbody></table></div>
     <div class="row"><button class="sec mini" id="mais" hidden>Mostrar mais 200</button></div>
@@ -728,7 +741,7 @@ var CAD = null, ACESSOS = null;
 var SEL = new Set();
 var PERFIS = {
   admin:      {abas:['lista','lancar','negoc','curvas','pedido','ofertas','param','regras','fornec','acessos'], internos:true,  valores:true,  ajusta:true,  param:true,  curvas:true},
-  comprador:  {abas:['lista','lancar','negoc','pedido','ofertas','param','regras','fornec'], internos:true, valores:true, ajusta:true, param:false, curvas:false, ocultar:[13]},
+  comprador:  {abas:['lista','lancar','negoc','pedido','ofertas','param','regras','fornec'], internos:true, valores:true, ajusta:true, param:false, curvas:false, ocultar:[14]},
   producao:   {abas:['lista','curvas','param','regras'],        internos:true, valores:false, ajusta:false, param:false, curvas:true},
   fornecedor: {abas:['lista'], internos:false, valores:false, ajusta:false, param:false, curvas:false, forn:true},
   parceira:   {abas:['ofertas'], internos:false, valores:false, ajusta:false, param:false, curvas:false, parceira:true}
@@ -767,7 +780,7 @@ async function inicia(){
 async function carregaTudo(){
   limpaFalha();
   $('cmpAtualizar').disabled = true;
-  if (!prods.length && !COTS.length) $('linhas').innerHTML = '<tr><td colspan="13" class="carregando">Carregando a lista…</td></tr>';
+  if (!prods.length && !COTS.length) $('linhas').innerHTML = '<tr><td colspan="14" class="carregando">Carregando a lista…</td></tr>';
   try{
     if (PERM.parceira) { await ofertas(); return; }
     if (PERM.forn) { await carregaCotacao(); }
@@ -942,8 +955,8 @@ function tabela(){
   }
   var linhas = filtrados.slice(0, limite).map(function(p){
     var cl = cicloDoItem(p.cdpro), cod;
-    if (!PERM.ajusta) cod = p.cdpro;
-    else cod = '<label class="sel" title="' + (p.inativo ? 'Inativo: fora do ciclo. Desmarque para reativar.' : 'No ciclo. Marque para inativar.') + '"><input type="checkbox" data-inat="' + p.cdpro + '"' + (p.inativo ? ' checked' : '') + ' aria-label="' + (p.inativo ? 'Reativar ' : 'Inativar ') + esc(p.descr) + '">' + p.cdpro + '</label>';
+    cod = p.cdpro;
+    var flag = !PERM.ajusta ? '' : '<label class="sel" title="' + (p.inativo ? 'Inativo: fora do ciclo. Desmarque para reativar.' : 'No ciclo. Marque para inativar.') + '"><input type="checkbox" data-inat="' + p.cdpro + '"' + (p.inativo ? ' checked' : '') + ' aria-label="' + (p.inativo ? 'Reativar ' : 'Inativar ') + esc(p.descr) + '"></label>';
     var qtd = !PERM.ajusta ? (p.qtdF ? '<b>' + fmtI.format(p.qtdF) + '</b> ' + esc(p.unida) : '–')
       : '<div class="qed"><button data-acao="-" aria-label="Baixar ' + fmtI.format(p.passo) + '" title="−' + fmtI.format(p.passo) + '">−</button><input data-acao="v" inputmode="numeric" value="' + p.qtdF + '" aria-label="Quantidade de ' + esc(p.descr) + '"><button data-acao="+" aria-label="Subir ' + fmtI.format(p.passo) + '" title="+' + fmtI.format(p.passo) + '">+</button></div>' +
         (p.ajustado ? '<div class="qsug">sug. ' + fmtI.format(p.qtd) + ' · <button data-acao="r">desfazer</button></div>' : '');
@@ -959,9 +972,10 @@ function tabela(){
       '<td class="r">' + (p.prcomn ? fmtR.format(p.prcomn) : '<span class="chip warn">sem preço</span>') + '</td>' +
       '<td class="r">' + (p.total ? fmtR.format(p.total) : '–') + '</td>' +
       calor(p) +
+      '<td class="flag">' + flag + '</td>' +
       '<td class="forn" title="' + esc((p.forn || '') + (p.cdfnr ? ' · CNPJ ' + cnpjF(p.cdfnr) : '')) + '">' + esc(p.forn) + '</td></tr>';
   }).join('');
-  $('linhas').innerHTML = linhas || '<tr><td colspan="13" class="mut">Nenhum produto com esses filtros.</td></tr>';
+  $('linhas').innerHTML = linhas || '<tr><td colspan="14" class="mut">Nenhum produto com esses filtros.</td></tr>';
   var soma = filtrados.reduce(function(s, p){ return s + (p.inativo ? 0 : p.total); }, 0);
   var cMin = $('fCobMin').value, cMax = $('fCobMax').value;
   var cobTxt = cMin || cMax ? ' · DiasConsumo (regra da lista) ' + (cMin && cMax ? 'de ' + cMin + ' a ' + cMax : cMin ? 'a partir de ' + cMin : 'até ' + cMax) + ' dias (sem consumo fica de fora)' : '';
@@ -1051,6 +1065,7 @@ async function retirar(cd){
   }catch(e){ falha(e); }
 }
 $('selTodos').addEventListener('click', function(e){ e.stopPropagation(); });
+(function(m){ new MutationObserver(function(){ m.title = m.textContent; }).observe(m, {childList:true, characterData:true, subtree:true}); })($('msgCopia'));
 async function marcarAtivo(lista, ativo){
   if (!lista.length) return;
   try{
@@ -1734,6 +1749,7 @@ function aplicarPerfil(){
   R.classList.toggle('sem-val', !PERM.valores);
   R.classList.toggle('sem-curvas', !PERM.curvas);
   R.classList.toggle('so-forn', !!PERM.forn);
+  R.classList.toggle('sem-ajuste', !PERM.ajusta);
   document.getElementById('cmpCols').textContent = (PERM.ocultar || []).length ? PERM.ocultar.map(function(n){ return '#cmproot #tbl tr > :nth-child(' + n + ')'; }).join(',') + '{display:none}' : '';
   R.querySelectorAll('nav.tabs button').forEach(function(b){ b.hidden = PERM.abas.indexOf(b.dataset.tab) < 0; });
   R.querySelector('nav.tabs').hidden = PERM.abas.length < 2;
@@ -1750,7 +1766,7 @@ function aplicarPerfil(){
 $('fOrdem').addEventListener('change', function(){ var v = $('fOrdem').value; ord = {k: v, dir: v === 'total' ? -1 : 1}; filtrar(); tabela(); });
 ['fBusca','fAtivo','fIndica','fLista','fCtrl','fSitua','fCobMin','fCobMax','fForn'].forEach(function(id){ $(id).addEventListener('input', function(){ limite = 200; filtrar(); tabela(); }); });
 R.querySelectorAll('#tbl th').forEach(function(th){ th.addEventListener('click', function(){
-  var k = th.dataset.k; ord = {k:k, dir: ord.k === k ? -ord.dir : (k === 'descr' || k === 'cdpro' || k === 'lista' ? 1 : -1)};
+  var k = th.dataset.k; if (!k) return; ord = {k:k, dir: ord.k === k ? -ord.dir : (k === 'descr' || k === 'cdpro' || k === 'lista' ? 1 : -1)};
   filtrar(); tabela();
 }); });
 $('atalhos').addEventListener('click', function(e){
