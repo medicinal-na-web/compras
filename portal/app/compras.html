@@ -21,7 +21,7 @@
 #cmproot *{box-sizing:border-box; font-family:inherit}
 #cmproot [hidden],#cmproot .hidden{display:none!important}
 #cmproot h1,#cmproot h2,#cmproot h3,#cmproot p{margin:0}
-#cmproot .wrap,#cmproot .topin{max-width:1240px; margin:0 auto; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px))}
+#cmproot .wrap,#cmproot .topin{max-width:2400px; margin:0 auto; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px))}
 #cmproot .wrap{padding-block:10px 16px; display:flex; flex-direction:column; gap:10px}
 #cmproot header.top{background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5}
 #cmproot .topin{padding-block:5px; display:flex; gap:6px 12px; align-items:center; justify-content:space-between; flex-wrap:wrap}
@@ -192,9 +192,6 @@
 #cmproot .eco-pos{color:var(--ok); font-weight:700} #cmproot .eco-neg{color:var(--err); font-weight:700}
 #cmproot{--neg:#6b3fa0; --negbg:#f1eaf9}
 @media (prefers-color-scheme: dark){#cmproot{--neg:#b591e6; --negbg:#2a2036}}
-#cmproot nav.tabs button.tab-neg{margin-left:10px; border-color:var(--neg); color:var(--neg); position:relative}
-#cmproot nav.tabs button.tab-neg::before{content:""; position:absolute; left:-7px; top:3px; bottom:3px; border-left:1px solid var(--line)}
-#cmproot nav.tabs button.tab-neg[aria-selected="true"]{background:var(--neg); border-color:var(--neg); color:#fff}
 #cmproot #sec-negoc{border-top:4px solid var(--neg)}
 #cmproot #sec-negoc h2{color:var(--neg)}
 #cmproot #sec-negoc .tbl th{background:var(--negbg)}
@@ -258,6 +255,27 @@
 @media (max-width:900px){ #cmproot .filtros.base{grid-template-columns:repeat(2,minmax(0,1fr))} #cmproot .ciclobar{flex:1 1 100%} }
 @media (max-width:700px){ #cmproot header.top .topin:first-child{flex-wrap:wrap} #cmproot nav.tabs{order:3; flex:1 1 100%} }
 @media (prefers-reduced-motion:reduce){#cmproot *{transition:none!important}}
+/* abas agrupadas por rotina */
+#cmproot nav.tabs{gap:5px; align-items:center; padding-top:7px}
+#cmproot nav.tabs .grupo{--gc:var(--brand); position:relative; display:flex; align-items:center; gap:3px; flex:none; padding:5px 3px 3px; border:1px solid color-mix(in srgb,var(--gc) 40%,transparent); border-radius:8px; background:color-mix(in srgb,var(--gc) 6%,var(--card))}
+#cmproot nav.tabs .grupo[hidden]{display:none}
+#cmproot nav.tabs .gtit{position:absolute; top:-6px; left:6px; padding:0 3px; background:var(--card); font-size:8.5px; line-height:11px; letter-spacing:.05em; text-transform:uppercase; font-weight:700; color:var(--gc); white-space:nowrap; border-radius:3px}
+#cmproot nav.tabs .grupo button{border-color:color-mix(in srgb,var(--gc) 30%,var(--line)); padding:2px 8px; font-size:12px}
+#cmproot nav.tabs .grupo button[aria-selected="true"]{background:var(--gc); border-color:var(--gc); color:#fff}
+#cmproot nav.tabs .g-ciclo{--gc:#1d5fa8}
+#cmproot nav.tabs .g-neg{--gc:var(--neg)}
+#cmproot nav.tabs .g-forn{--gc:#0f7f7a}
+#cmproot nav.tabs .g-farm{--gc:#2f8a3a}
+#cmproot nav.tabs .g-plat{--gc:#6b7280}
+/* tabela principal cabe na largura da tela (sem rolagem lateral) */
+#cmproot #tbl th{padding:5px 6px; line-height:1.2}
+#cmproot #tbl td{padding:4px 6px}
+#cmproot #tbl td.desc{min-width:150px; max-width:none}
+#cmproot #tbl td.forn{white-space:normal; min-width:90px; max-width:170px; line-height:1.2; font-size:11.5px; overflow-wrap:anywhere}
+#cmproot #tbl td.heat{min-width:74px}
+#cmproot #tbl .qed input{width:56px}
+#cmproot #tbl .qed button{padding:2px 6px}
+@media (max-width:1400px){ #cmproot #tbl{font-size:12px} #cmproot #tbl td.desc{min-width:130px} #cmproot #tbl .curvas i{width:15px} }
 </style>
 <style id="cmpCols"></style>
 
@@ -289,16 +307,26 @@
 <header class="top"><div class="topin">
   <div class="brand"><i class="dot"></i><div><b>Portal de Compras</b></div></div>
   <nav class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-tab="lista">Lista de compras</button>
-    <button role="tab" aria-selected="false" data-tab="lancar" title="Lançar o ciclo e enviar os convites">2 · Lançar</button>
-    <button role="tab" aria-selected="false" data-tab="negoc" class="tab-neg" title="Cotações recebidas: escolha do fornecedor e fechamento do ciclo">Negociação</button>
-    <button role="tab" aria-selected="false" data-tab="pedido" title="Pedido por fornecedor">Por fornecedor</button>
-    <button role="tab" aria-selected="false" data-tab="fornec">Fornecedores</button>
-    <button role="tab" aria-selected="false" data-tab="ofertas" title="Ofertas entre farmácias">Ofertas</button>
-    <button role="tab" aria-selected="false" data-tab="curvas">Curvas</button>
-    <button role="tab" aria-selected="false" data-tab="param">Parâmetros</button>
-    <button role="tab" aria-selected="false" data-tab="regras" title="Como é calculado">Regras</button>
-    <button role="tab" aria-selected="false" data-tab="acessos">Acessos</button>
+    <div class="grupo g-ciclo" title="Rotina do ciclo de cotação"><span class="gtit">Ciclo</span>
+      <button role="tab" aria-selected="true" data-tab="lista">Lista de compras</button>
+      <button role="tab" aria-selected="false" data-tab="lancar" title="Lançar o ciclo e enviar os convites">2 · Lançar</button>
+    </div>
+    <div class="grupo g-neg" title="Fechamento dos ciclos lançados"><span class="gtit">Negociação</span>
+      <button role="tab" aria-selected="false" data-tab="negoc" title="Cotações recebidas: escolha do fornecedor e fechamento do ciclo">Negociação</button>
+    </div>
+    <div class="grupo g-forn"><span class="gtit">Fornecedor</span>
+      <button role="tab" aria-selected="false" data-tab="fornec">Fornecedores</button>
+      <button role="tab" aria-selected="false" data-tab="pedido" title="Pedido por fornecedor">Por fornecedor</button>
+    </div>
+    <div class="grupo g-farm" title="Ofertas entre farmácias parceiras"><span class="gtit">Farmácias</span>
+      <button role="tab" aria-selected="false" data-tab="ofertas" title="Ofertas entre farmácias">Ofertas</button>
+    </div>
+    <div class="grupo g-plat"><span class="gtit">Plataforma</span>
+      <button role="tab" aria-selected="false" data-tab="curvas">Curvas</button>
+      <button role="tab" aria-selected="false" data-tab="param">Parâmetros</button>
+      <button role="tab" aria-selected="false" data-tab="regras" title="Como é calculado">Regras</button>
+      <button role="tab" aria-selected="false" data-tab="acessos">Acessos</button>
+    </div>
   </nav>
   <div class="quem"><span id="cmpQuem"></span><button class="sec mini" id="cmpAtualizar" title="Recarregar os dados">Atualizar</button><button class="sec mini" id="cmpSair">Sair</button></div>
 </div>
@@ -384,15 +412,15 @@
       <th data-k="descr">Descrição</th>
       <th data-k="lista" title="Importância: Lista 1 (5 barras, essencial) até Lista 5 (1 barra). Linhas das listas 1, 2 e 3 em amarelo, do mais forte ao mais fraco.">Lista</th>
       <th data-k="nota" title="Financeiro · Físico · Frequência (90 dias)">Curvas<br>(F-Fi-Fr)</th>
-      <th data-k="e1" class="r">Estoque F1</th>
-      <th data-k="e2" class="r">Estoque F2</th>
-      <th data-k="media" class="r" title="30 × consumo por dia. Consumo por dia = (consumo de 30 dias + consumo de 90 dias) ÷ 120">Consumo30D</th>
+      <th data-k="e1" class="r">Estoque<br>F1</th>
+      <th data-k="e2" class="r">Estoque<br>F2</th>
+      <th data-k="media" class="r" title="30 × consumo por dia. Consumo por dia = (consumo de 30 dias + consumo de 90 dias) ÷ 120">Consumo<br>30D</th>
       <th data-k="dl" class="r" title="Dias que o estoque aguenta pela regra da lista: listas 1 e 2 = estoque F2 ÷ consumo por dia; listas 3 a 5 = (estoque F1 × 60% + estoque F2) ÷ consumo por dia">DiasConsumo<br>(regra da lista)</th>
       <th data-k="qtdF" class="r" title="Sugestão do cálculo. Ajuste com − e + ou digitando.">Quantidade</th>
-      <th data-k="prcomn" class="r">Preço compra</th>
+      <th data-k="prcomn" class="r">Preço<br>compra</th>
       <th data-k="total" class="r" aria-sort="descending">Total</th>
-      <th data-k="impacto" class="r" title="Participação do item no valor dos itens na tela">Impacto no pedido</th>
-      <th data-k="forn" title="Fornecedor do lote de entrada mais recente (FC03140), com o nome do cadastro de fornecedores (FC02000)">Último fornecedor</th>
+      <th data-k="impacto" class="r" title="Participação do item no valor dos itens na tela">Impacto<br>no pedido</th>
+      <th data-k="forn" title="Fornecedor do lote de entrada mais recente (FC03140), com o nome do cadastro de fornecedores (FC02000)">Último<br>fornecedor</th>
     </tr></thead><tbody id="linhas"></tbody></table></div>
     <div class="row"><button class="sec mini" id="mais" hidden>Mostrar mais 200</button></div>
   </section>
@@ -931,7 +959,7 @@ function tabela(){
       '<td class="r">' + (p.prcomn ? fmtR.format(p.prcomn) : '<span class="chip warn">sem preço</span>') + '</td>' +
       '<td class="r">' + (p.total ? fmtR.format(p.total) : '–') + '</td>' +
       calor(p) +
-      '<td title="' + esc(p.cdfnr ? 'CNPJ ' + cnpjF(p.cdfnr) : '') + '">' + esc(p.forn) + '</td></tr>';
+      '<td class="forn" title="' + esc((p.forn || '') + (p.cdfnr ? ' · CNPJ ' + cnpjF(p.cdfnr) : '')) + '">' + esc(p.forn) + '</td></tr>';
   }).join('');
   $('linhas').innerHTML = linhas || '<tr><td colspan="13" class="mut">Nenhum produto com esses filtros.</td></tr>';
   var soma = filtrados.reduce(function(s, p){ return s + (p.inativo ? 0 : p.total); }, 0);
@@ -1426,12 +1454,16 @@ function montaVerComo(){
     + FARMS.map(function(f){ return '<option value="' + esc(f.farmacia) + '">' + esc(f.farmacia) + ' · ' + f.ofertas + (f.ofertas === 1 ? ' oferta' : ' ofertas') + (f.ativa ? '' : ' · acesso inativo') + '</option>'; }).join('')
     + '<option value="__exemplo__">Farmácia Exemplo (dados fictícios para demonstração)</option>';
 }
+function gruposAbas(){
+  R.querySelectorAll('nav.tabs .grupo').forEach(function(g){ g.hidden = !g.querySelector('button:not([hidden])'); });
+}
 function aplicaVisualizacao(){
   var on = !!VER;
   R.classList.toggle('vendo', on);
   $('ofFaixa').hidden = !on;
   $('ofVerComo').hidden = on || ME.papel !== 'admin';
   R.querySelectorAll('nav.tabs button').forEach(function(b){ b.hidden = on ? b.dataset.tab !== 'ofertas' : PERM.abas.indexOf(b.dataset.tab) < 0; });
+  gruposAbas();
   R.querySelector('nav.tabs').hidden = on || PERM.abas.length < 2;
   if (on) {
     $('ofFaixaTxt').textContent = 'Visualização: esta é a tela da ' + VER.farmacia + (VER.ficticio ? ' (dados fictícios)' : '') + '. Somente leitura: nada é gravado.';
@@ -1705,6 +1737,7 @@ function aplicarPerfil(){
   document.getElementById('cmpCols').textContent = (PERM.ocultar || []).length ? PERM.ocultar.map(function(n){ return '#cmproot #tbl tr > :nth-child(' + n + ')'; }).join(',') + '{display:none}' : '';
   R.querySelectorAll('nav.tabs button').forEach(function(b){ b.hidden = PERM.abas.indexOf(b.dataset.tab) < 0; });
   R.querySelector('nav.tabs').hidden = PERM.abas.length < 2;
+  gruposAbas();
   $('avisoForn').hidden = !PERM.forn;
   $('fornNomeTopo').textContent = PERM.forn ? (ME.fornecedor || cnpjF(ME.cnpj)) : '';
   R.querySelector('nav.tabs button[data-tab="lista"]').textContent = PERM.ajusta ? '1 · Produtos' : (PERM.forn ? 'Cotação' : 'Lista de compras');
