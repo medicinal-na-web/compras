@@ -286,6 +286,11 @@
 #cmproot .diasbox .dt{font-size:11px; text-transform:uppercase; letter-spacing:.04em; font-weight:800; color:var(--brand)}
 #cmproot .diasbox input{width:58px; padding:3px 6px; text-align:right; font-weight:800; font-size:14px; border-color:color-mix(in srgb,var(--brand) 40%,var(--line)); cursor:text}
 #cmproot .diasbox + .ciclobar{margin-left:0}
+/* tela mais limpa: sem contagem, sem barra de impacto e sem Copiar para Excel na lista */
+#cmproot #linhaConta #conta,#cmproot #linhaConta .legenda,#cmproot #linhaConta #copiar{display:none}
+#cmproot #linhaConta:has(#msgCopia:empty):has(#desfazer[hidden]){display:none}
+#cmproot #acoesConta{margin-left:auto}
+#cmproot #msgCopia{max-width:none}
 </style>
 <style id="cmpCols"></style>
 
@@ -1064,7 +1069,7 @@ async function retirar(cd){
   }catch(e){ falha(e); }
 }
 $('selTodos').addEventListener('click', function(e){ e.stopPropagation(); });
-(function(m){ new MutationObserver(function(){ m.title = m.textContent; }).observe(m, {childList:true, characterData:true, subtree:true}); })($('msgCopia'));
+(function(m){ var t; new MutationObserver(function(){ m.title = m.textContent; clearTimeout(t); if (m.textContent) t = setTimeout(function(){ m.textContent = ''; medir && medir(); }, 8000); }).observe(m, {childList:true, characterData:true, subtree:true}); })($('msgCopia'));
 async function marcarAtivo(lista, ativo){
   if (!lista.length) return;
   try{
