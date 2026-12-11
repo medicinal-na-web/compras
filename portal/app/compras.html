@@ -291,6 +291,19 @@
 #cmproot #linhaConta:has(#msgCopia:empty):has(#desfazer[hidden]){display:none}
 #cmproot #acoesConta{margin-left:auto}
 #cmproot #msgCopia{max-width:none}
+/* negociação: uma aba por fornecedor; verde = pedido fechado */
+#cmproot .ng-abas{display:flex; gap:4px; overflow-x:auto; scrollbar-width:thin; border-bottom:2px solid var(--neg); padding-bottom:0}
+#cmproot .ng-abas button{flex:none; white-space:nowrap; font-size:12.5px; padding:5px 11px; border-radius:8px 8px 0 0; border:1px solid var(--line); border-bottom:0; background:var(--card); color:var(--ink)}
+#cmproot .ng-abas button small{color:var(--mut); font-weight:600; margin-left:4px}
+#cmproot .ng-abas button[aria-selected="true"]{background:var(--neg); border-color:var(--neg); color:#fff}
+#cmproot .ng-abas button[aria-selected="true"] small{color:#fff; opacity:.85}
+#cmproot .ng-abas button.fechado{background:var(--okbg); border-color:var(--ok); color:var(--ok); font-weight:700}
+#cmproot .ng-abas button.fechado[aria-selected="true"]{background:var(--ok); color:#fff}
+#cmproot .ng-abas button.fechado[aria-selected="true"] small{color:#fff}
+#cmproot .ng-pedido{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 12px; border:1px solid var(--neg); border-radius:10px; background:var(--negbg); font-size:13px}
+#cmproot .ng-pedido.fechado{border-color:var(--ok); background:var(--okbg); color:var(--ink)}
+#cmproot .ng-pedido.fechado b{color:var(--ok)}
+#cmproot .ng-pedido button.ok{background:var(--ok); color:#fff; border-color:var(--ok); white-space:nowrap}
 </style>
 <style id="cmpCols"></style>
 
@@ -496,6 +509,8 @@
       <div class="row"><button class="sec mini" id="ngAtualizar">Atualizar cotações</button><button class="sec mini" id="ngCopiar">Copiar pedido para Excel</button><button class="mini" id="ngFechar" hidden style="background:var(--neg)"></button><span class="msg" id="ngMsg" role="status"></span></div>
     </div>
     <div class="mini-kpis" id="ngKpis"></div>
+    <div class="ng-abas" id="ngAbas" role="tablist" aria-label="Pedido por fornecedor"></div>
+    <div class="ng-pedido" id="ngPedido" hidden></div>
     <div class="filtros base" style="grid-template-columns:minmax(200px,2fr) repeat(2,minmax(150px,1fr))">
       <div><label for="ngBusca">Buscar item ou fornecedor</label><input id="ngBusca" placeholder="ex.: pentravan, iberoquimica"></div>
       <div><label for="ngMostrar">Mostrar</label><select id="ngMostrar"><option value="cotados">Itens cotados</option><option value="todos">Todos os itens do ciclo</option><option value="sem">Sem cotação</option><option value="acima">Menor preço acima da referência</option></select></div>
@@ -1275,7 +1290,7 @@ $('fornEscopo').addEventListener('change', function(){ limite = 200; filtrar(); 
 
 
 /* ---------------- negociação (cotações recebidas) ---------------- */
-var NG = null, NG_CICLO = null, NG_ABERTO = {};
+var NG = null, NG_CICLO = null, NG_ABERTO = {}, NG_FORN = '', NG_PCONF = false;
 async function negociacao(){
   $('ngMsg').textContent = 'Carregando…';
   try{ NG = await rpc('compras_negociacao', NG_CICLO ? {p_ciclo: NG_CICLO} : {}); $('ngMsg').textContent = ''; }
@@ -1310,7 +1325,11 @@ function desenhaNegociacao(){
     .map(function(k){ return '<div class="kpi"><small>' + k[0] + '</small><b>' + k[1] + '</b></div>'; }).join('');
   var q = $('ngBusca').value.trim().toLowerCase(), mo = $('ngMostrar').value, or = $('ngOrdem').value;
   var ecoItem = function(i){ return i.escolhido && +i.preco_ref ? (+i.preco_ref - +i.escolhido.preco) * +i.quantidade : 0; };
+  var pedidos = {}; (NG.pedidos || []).forEach(function(p){ pedidos[p.cnpj] = p; });
+  if (NG_FORN && !(NG.fornecedores || []).some(function(f){ return f.cnpj === NG_FORN; })) NG_FORN = '';
+  abasNegociacao(c, pedidos);
   var l = its.filter(function(i){
+    if (NG_FORN) return i.escolhido && i.escolhido.cnpj === NG_FORN && (!q || (String(i.cdpro) + ' ' + i.descr).toLowerCase().indexOf(q) >= 0);
     if (mo === 'cotados' && !i.menor) return false;
     if (mo === 'sem' && i.menor) return false;
     if (mo === 'acima' && !(i.escolhido && +i.preco_ref && +i.escolhido.preco > +i.preco_ref)) return false;
@@ -1331,12 +1350,12 @@ function desenhaNegociacao(){
       + '<td class="r">' + (i.n_cot ? fmtI.format(i.n_cot) : '<span class="chip warn">nenhuma</span>') + '</td>'
       + '<td class="r ng-menor">' + (m ? fmtR.format(m.preco) : '–') + '</td><td class="ng-forn">' + (m ? esc(m.fornecedor) : '') + '</td>'
       + '<td>' + (e ? (i.escolha_manual ? '<span class="ng-esc">' + esc(e.fornecedor) + ' · ' + fmtR.format(e.preco) + '</span> <span class="chip" title="Escolhido pelo comprador no lugar do menor preço">escolha manual</span>' : '<span class="mut">menor preço</span>') + (e.qtd_min && +e.qtd_min > +i.quantidade ? '<div class="qsug">mínimo ' + fmtI.format(e.qtd_min) + ' ' + esc(i.unida || '') + '</div>' : '') : '') + '</td>'
-      + '<td class="r">' + (e ? fmtR.format(e.total) : '–') + '</td>'
+      + '<td class="r">' + (e ? fmtR.format(e.total) : '–') + (i.pedido_fechado ? '<div><span class="chip ok" title="Pedido fechado com este fornecedor">pedido fechado</span></div>' : '') + '</td>'
       + '<td class="r">' + (dif == null ? '–' : '<span class="' + (dif <= 0 ? 'eco-pos' : 'eco-neg') + '">' + (dif > 0 ? '+' : '') + fmtP.format(dif) + '</span>') + '</td>'
       + '<td>' + (outros ? '<button class="ng-mais" data-ngmais="' + i.cdpro + '" title="Ver todas as cotações e escolher outro fornecedor">' + (aberto ? '− fechar' : '+ ' + outros + (outros === 1 ? ' cotação' : ' cotações')) + '</button>' : '') + '</td></tr>';
     if (aberto && i.cotacoes.length) linha += '<tr class="ng-det"><td colspan="12"><table class="ng-cots"><tr><th></th><th>#</th><th>Fornecedor</th><th>Preço</th><th>Qtd. mínima</th><th>Total</th><th>Lances</th><th>Atualizado</th></tr>'
-      + i.cotacoes.map(function(k){ var sel = e && e.cnpj === k.cnpj; return '<tr class="v' + k.pos + (sel ? ' esc' : '') + '"><td><label class="sel" style="margin:0"><input type="radio" name="ng' + i.cdpro + '" data-ngesc="' + i.cdpro + '" value="' + k.cnpj + '"' + (sel ? ' checked' : '') + (trav ? ' disabled' : '') + '> ' + (sel ? 'escolhido' : 'escolher') + '</label></td><td>' + k.pos + 'º</td><td>' + esc(k.fornecedor) + '</td><td>' + fmtR.format(k.preco) + '</td><td>' + (k.qtd_min ? fmtI.format(k.qtd_min) + ' ' + esc(i.unida || '') : '–') + '</td><td>' + fmtR.format(k.total) + '</td><td>' + k.lances + (k.reduziu ? ' (reduziu)' : '') + '</td><td>' + fmtD(k.atualizado_em) + '</td></tr>'; }).join('')
-      + '</table>' + (i.escolha_manual && !trav ? '<button class="rev" data-ngvolta="' + i.cdpro + '" style="margin-top:4px">voltar ao menor preço</button>' : '') + '</td></tr>';
+      + i.cotacoes.map(function(k){ var sel = e && e.cnpj === k.cnpj; return '<tr class="v' + k.pos + (sel ? ' esc' : '') + '"><td><label class="sel" style="margin:0"><input type="radio" name="ng' + i.cdpro + '" data-ngesc="' + i.cdpro + '" value="' + k.cnpj + '"' + (sel ? ' checked' : '') + (trav || i.pedido_fechado ? ' disabled' : '') + '> ' + (sel ? 'escolhido' : 'escolher') + '</label></td><td>' + k.pos + 'º</td><td>' + esc(k.fornecedor) + '</td><td>' + fmtR.format(k.preco) + '</td><td>' + (k.qtd_min ? fmtI.format(k.qtd_min) + ' ' + esc(i.unida || '') : '–') + '</td><td>' + fmtR.format(k.total) + '</td><td>' + k.lances + (k.reduziu ? ' (reduziu)' : '') + '</td><td>' + fmtD(k.atualizado_em) + '</td></tr>'; }).join('')
+      + '</table>' + (i.pedido_fechado ? '<div class="qsug">Item de pedido já fechado: reabra o pedido do fornecedor para trocar.</div>' : '') + (i.escolha_manual && !trav && !i.pedido_fechado ? '<button class="rev" data-ngvolta="' + i.cdpro + '" style="margin-top:4px">voltar ao menor preço</button>' : '') + '</td></tr>';
     return linha;
   }).join('') || '<tr><td colspan="12" class="mut">' + (its.length ? 'Nenhum item com esse filtro.' : 'Ciclo sem itens.') + '</td></tr>';
   $('linhasNgForn').innerHTML = (NG.fornecedores || []).map(function(f){
@@ -1361,8 +1380,54 @@ $('linhasNg').addEventListener('click', function(e){
   var b = e.target.closest('button[data-ngmais]'); if (!b) return; var cd = +b.dataset.ngmais; NG_ABERTO[cd] = !NG_ABERTO[cd]; desenhaNegociacao();
 });
 ['ngBusca', 'ngMostrar', 'ngOrdem'].forEach(function(id){ $(id).addEventListener('input', desenhaNegociacao); });
-$('ngCiclo').addEventListener('change', function(){ NG_CICLO = +$('ngCiclo').value; negociacao(); });
+$('ngCiclo').addEventListener('change', function(){ NG_CICLO = +$('ngCiclo').value; NG_FORN = ''; NG_PCONF = false; negociacao(); });
 $('ngAtualizar').addEventListener('click', negociacao);
+var EMAIL_ST = {pendente:'na fila de envio', enviado:'enviado', sem_destinatario:'sem e-mail cadastrado para o fornecedor', erro:'erro no envio'};
+function abasNegociacao(c, pedidos){
+  var fs = NG.fornecedores || [];
+  $('ngAbas').hidden = !fs.length;
+  $('ngAbas').innerHTML = '<button role="tab" data-ngaba="" aria-selected="' + !NG_FORN + '">Todos os itens</button>' + fs.map(function(f){
+    var p = pedidos[f.cnpj];
+    return '<button role="tab" data-ngaba="' + f.cnpj + '" aria-selected="' + (NG_FORN === f.cnpj) + '" class="' + (p ? 'fechado' : '') + '" title="' + esc(f.fornecedor) + ' · ' + cnpjF(f.cnpj) + (p ? ' · pedido fechado' : '') + '">'
+      + (p ? '✓ ' : '') + esc(f.fornecedor) + ' <small>' + fmtI.format(p ? p.itens : f.itens) + ' · ' + fmtR.format(p ? p.total : f.total) + '</small></button>';
+  }).join('');
+  var b = $('ngPedido');
+  if (!NG_FORN) { b.hidden = true; b.innerHTML = ''; return; }
+  var f = fs.filter(function(x){ return x.cnpj === NG_FORN; })[0], p = pedidos[NG_FORN];
+  b.hidden = false; b.classList.toggle('fechado', !!p);
+  if (p) {
+    b.innerHTML = '<div><b>✓ Pedido fechado</b> · ' + esc(f.fornecedor) + ' · ' + fmtI.format(p.itens) + (p.itens === 1 ? ' item' : ' itens') + ' · <b>' + fmtR.format(p.total) + '</b>'
+      + '<div class="qsug">Fechado em ' + dataHora(p.fechado_em) + ' por ' + esc(p.fechado_por) + ' · e-mail ' + (EMAIL_ST[p.email] || p.email || '–') + ((p.email_para || []).length ? ' (' + esc(p.email_para.join(', ')) + ')' : '') + '</div></div>'
+      + (c.status === 'travado' ? '' : '<button class="sec mini" id="ngReabrir" title="Desfaz o fechamento: as escolhas desses itens voltam a poder mudar. O e-mail já enviado não é cancelado.">Reabrir pedido</button>');
+    return;
+  }
+  var n = f.itens, aviso = !c.fechado_para_fornecedor && c.status === 'aberto' ? '<div class="qsug">A cotação ainda está aberta: ao fechar, este fornecedor não altera mais os preços deste ciclo.</div>' : '';
+  b.innerHTML = '<div><b>Pedido de ' + esc(f.fornecedor) + '</b> · ' + fmtI.format(n) + (n === 1 ? ' item ganho' : ' itens ganhos') + ' · <b>' + fmtR.format(f.total) + '</b>' + aviso + '</div>'
+    + (n ? '<button class="mini ok" id="ngFecharPedido">' + (NG_PCONF ? 'Confirmar: fechar e enviar e-mail ao fornecedor' : 'Pedido fechado ✓') + '</button>' : '<span class="mut">Nenhum item ganho por este fornecedor.</span>');
+}
+$('ngAbas').addEventListener('click', function(e){
+  var t = e.target.closest('button[data-ngaba]'); if (!t) return;
+  NG_FORN = t.dataset.ngaba; NG_PCONF = false; desenhaNegociacao();
+});
+$('ngPedido').addEventListener('click', async function(e){
+  var t = e.target.closest('button'); if (!t || !NG || !NG.ciclo) return;
+  if (t.id === 'ngFecharPedido') {
+    if (!NG_PCONF) { NG_PCONF = true; desenhaNegociacao(); setTimeout(function(){ if (NG_PCONF) { NG_PCONF = false; desenhaNegociacao(); } }, 6000); return; }
+    NG_PCONF = false; t.disabled = true;
+    try{
+      var r = await rpc('compras_negociacao_fechar_pedido', {p_ciclo: NG.ciclo.id, p_cnpj: NG_FORN});
+      await negociacao();
+      $('ngMsg').textContent = 'Pedido fechado: ' + fmtI.format(r.itens) + ' itens, ' + fmtR.format(r.total) + '. ' + (r.email === 'pendente' ? 'E-mail na fila para ' + (r.para || []).join(', ') + '.' : 'Fornecedor sem e-mail cadastrado no portal: avise por outro meio.');
+    }catch(er){ falha(er); t.disabled = false; }
+    return;
+  }
+  if (t.id === 'ngReabrir') {
+    if (!window.confirm('Reabrir o pedido? As escolhas desses itens voltam a poder mudar e o fornecedor volta a poder cotar. O e-mail já enviado não é cancelado.')) return;
+    try{ await rpc('compras_negociacao_reabrir_pedido', {p_ciclo: NG.ciclo.id, p_cnpj: NG_FORN}); await negociacao(); $('ngMsg').textContent = 'Pedido reaberto.'; }
+    catch(er){ falha(er); }
+  }
+});
+
 $('ngCopiar').addEventListener('click', async function(){
   if (!NG || !NG.itens) return;
   var n = function(v){ return v == null ? '' : String(Math.round(v * 10000) / 10000).replace('.', ','); };
