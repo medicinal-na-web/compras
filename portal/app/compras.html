@@ -190,6 +190,44 @@
   #cmproot nav.tabs{flex-wrap:nowrap; overflow-x:auto; max-width:100%} #cmproot nav.tabs button{white-space:nowrap}
   #cmproot .quem span{display:none}
 }
+
+/* ---- layout compacto (02/12/2026): cabeçalho em uma linha, etapas + subtotal numa faixa, filtros extras recolhidos ---- */
+#cmproot header.top .topin:first-child{flex-wrap:nowrap; gap:10px; padding-block:4px}
+#cmproot .brand{flex:none}
+#cmproot .brand b{font-size:14px}
+#cmproot nav.tabs{flex:1 1 auto; min-width:0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; padding-bottom:1px}
+#cmproot nav.tabs button{white-space:nowrap; flex:none; font-size:12px; padding:3px 9px}
+#cmproot .quem{flex:none; gap:6px}
+#cmproot #cmpQuem{max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#cmproot .quem button.mini{padding:3px 8px}
+#cmproot .topin.k{padding-block:0 4px}
+#cmproot .kpi{padding:0 9px}
+#cmproot .kpi b{font-size:13px}
+#cmproot.app .wrap{padding-block:6px 8px; gap:6px}
+#cmproot.app #sec-lista{padding:8px 10px; gap:6px}
+#cmproot .topo-lista{display:flex; flex-wrap:wrap; row-gap:4px; align-items:center; justify-content:space-between; gap:6px 12px}
+#cmproot .topo-lista #passosLista:empty{display:none}
+#cmproot .topo-lista .passos .passo{font-size:12px; padding:3px 9px}
+#cmproot .topo-lista .passos .seta{font-size:11px}
+@media (max-width:1500px){ #cmproot .brand b{display:none} #cmproot #cmpQuem{max-width:150px} }
+#cmproot .ciclobar{position:static; flex:1 1 420px; max-width:760px; min-width:0; justify-content:space-between; flex-wrap:nowrap; gap:12px; padding:3px 4px 3px 12px; border-radius:10px; box-shadow:none}
+#cmproot .ciclobar .sub{display:flex; align-items:baseline; gap:8px; flex-wrap:nowrap; min-width:0; overflow:hidden}
+#cmproot .ciclobar .sub small,#cmproot .ciclobar .sub b{flex:none}
+#cmproot .ciclobar .sub small{display:inline; font-size:10.5px}
+#cmproot .ciclobar .sub b{font-size:21px; line-height:1.2}
+#cmproot .ciclobar .sub span{display:inline; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+#cmproot .ciclobar button{font-size:13.5px; padding:7px 14px; flex:none}
+#cmproot #sec-lista label{font-size:11px; margin-bottom:2px}
+#cmproot #sec-lista .filtros input,#cmproot #sec-lista .filtros select,#cmproot #sec-lista .cobfiltro input,#cmproot #sec-lista .cobfiltro select{padding:4px 8px}
+#cmproot .filtros.base{grid-template-columns:minmax(180px,2fr) repeat(3,minmax(130px,1fr)) auto}
+#cmproot #btnMaisFiltros{white-space:nowrap; padding:5px 10px; font-size:12.5px}
+#cmproot #btnMaisFiltros.ativo{border-color:var(--brand2); box-shadow:0 0 0 1px var(--brand2)}
+#cmproot .mais-filtros{display:flex; flex-direction:column; gap:6px; padding:8px; background:var(--bg); border-radius:10px}
+#cmproot .mais-filtros .cobfiltro{border-top:0; padding-top:0}
+#cmproot.so-forn .filtros, #cmproot.so-forn .mais-filtros, #cmproot.so-forn #btnMaisFiltros{display:none}
+#cmproot.app #sec-lista #linhaConta{font-size:12.5px}
+@media (max-width:900px){ #cmproot .filtros.base{grid-template-columns:repeat(2,minmax(0,1fr))} #cmproot .ciclobar{flex:1 1 100%} }
+@media (max-width:700px){ #cmproot header.top .topin:first-child{flex-wrap:wrap} #cmproot nav.tabs{order:3; flex:1 1 100%} }
 @media (prefers-reduced-motion:reduce){#cmproot *{transition:none!important}}
 </style>
 <style id="cmpCols"></style>
@@ -223,14 +261,14 @@
   <div class="brand"><i class="dot"></i><div><b>Portal de Compras</b></div></div>
   <nav class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-tab="lista">Lista de compras</button>
-    <button role="tab" aria-selected="false" data-tab="revisar">2 · Revisar e incluir</button>
-    <button role="tab" aria-selected="false" data-tab="lancar">3 · Lançar ciclo</button>
-    <button role="tab" aria-selected="false" data-tab="pedido">Pedido por fornecedor</button>
+    <button role="tab" aria-selected="false" data-tab="revisar" title="Revisar e incluir itens no ciclo">2 · Revisar</button>
+    <button role="tab" aria-selected="false" data-tab="lancar" title="Lançar o ciclo e enviar os convites">3 · Lançar</button>
+    <button role="tab" aria-selected="false" data-tab="pedido" title="Pedido por fornecedor">Por fornecedor</button>
     <button role="tab" aria-selected="false" data-tab="fornec">Fornecedores</button>
-    <button role="tab" aria-selected="false" data-tab="ofertas">Ofertas entre farmácias</button>
-    <button role="tab" aria-selected="false" data-tab="curvas">Curvas e listas</button>
+    <button role="tab" aria-selected="false" data-tab="ofertas" title="Ofertas entre farmácias">Ofertas</button>
+    <button role="tab" aria-selected="false" data-tab="curvas">Curvas</button>
     <button role="tab" aria-selected="false" data-tab="param">Parâmetros</button>
-    <button role="tab" aria-selected="false" data-tab="regras">Como é calculado</button>
+    <button role="tab" aria-selected="false" data-tab="regras" title="Como é calculado">Regras</button>
     <button role="tab" aria-selected="false" data-tab="acessos">Acessos</button>
   </nav>
   <div class="quem"><span id="cmpQuem"></span><button class="sec mini" id="cmpAtualizar" title="Recarregar os dados">Atualizar</button><button class="sec mini" id="cmpSair">Sair</button></div>
@@ -242,10 +280,12 @@
   <p class="msg e" id="errApp" role="alert" hidden></p>
 
   <section id="sec-lista" class="card">
-    <div id="passosLista"></div>
-    <div class="ciclobar" id="cicloBar" hidden>
-      <div class="sub"><small>Subtotal do ciclo</small><b id="cbTotal">R$ 0,00</b><span id="cbInfo"></span></div>
-      <button id="aplicarCiclo">Seguir para revisão →</button>
+    <div class="topo-lista">
+      <div id="passosLista"></div>
+      <div class="ciclobar" id="cicloBar" hidden>
+        <div class="sub"><small>Subtotal do ciclo</small><b id="cbTotal">R$ 0,00</b><span id="cbInfo"></span></div>
+        <button id="aplicarCiclo">Seguir para revisão →</button>
+      </div>
     </div>
     <div class="aviso" id="avisoForn" hidden>
       <span><b>Cotação</b> da Medicinal · <span id="fornNomeTopo"></span></span>
@@ -253,24 +293,29 @@
       <span class="mut">Informe o preço por unidade e a quantidade mínima de venda. Depois do primeiro preço, só é possível reduzir.</span>
       <span class="prazo" id="fornPrazo" hidden></span>
     </div>
-    <div class="filtros">
+    <div class="filtros base">
       <div><label for="fBusca">Buscar (código ou descrição)</label><input id="fBusca" placeholder="ex.: 10928, pullulan"></div>
       <div><label for="fIndica">Mostrar</label><select id="fIndica"><option value="comprar" selected>Itens do pedido</option><option value="todos">Todos os produtos</option><option value="nao">Fora do pedido</option></select></div>
       <div><label for="fLista">Lista</label><select id="fLista"><option value="">Todas</option><option value="1">Lista 1</option><option value="2">Lista 2</option><option value="3">Lista 3</option><option value="4">Lista 4</option><option value="5">Lista 5</option></select></div>
+      <div><label for="fOrdem">Ordenar por</label><select id="fOrdem"><option value="total">Maior valor</option><option value="lista">Lista (1 a 5)</option><option value="descr">Alfabética</option></select></div>
+      <div><button class="sec" id="btnMaisFiltros" aria-expanded="false" aria-controls="maisFiltros">Mais filtros ▾</button></div>
+    </div>
+    <div class="mais-filtros" id="maisFiltros" hidden>
+      <div class="filtros">
       <div><label for="fCtrl">Controlados</label><select id="fCtrl"><option value="">Todos</option><option value="1">Só controlados</option><option value="0">Sem controlados</option></select></div>
       <div><label for="fSitua">Situação no cadastro</label><select id="fSitua"><option value="">Todas</option><option value="A">Ativos (A)</option><option value="I">Inativos (I)</option></select></div>
-      <div><label for="fOrdem">Ordenar por</label><select id="fOrdem"><option value="total">Maior valor</option><option value="lista">Lista (1 a 5)</option><option value="descr">Alfabética</option></select></div>
       <div class="val"><label for="fForn">Fornecedor (último lote)</label><select id="fForn"><option value="">Todos</option></select></div>
-    </div>
+      </div>
     <div class="cobfiltro">
-      <div class="ctipo"><label for="fCobTipo">Filtrar por</label><select id="fCobTipo"><option value="dg" selected>DiasConsumo (F1+F2)</option><option value="d2">DiasConsumo (F2)</option><option value="d1">DiasConsumo (F1)</option></select></div>
-      <div class="cdias"><label for="fCobMin">De (dias)</label><input id="fCobMin" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
-      <div class="cdias"><label for="fCobMax">Até (dias)</label><input id="fCobMax" type="number" min="0" step="1" inputmode="numeric" placeholder="sem limite"></div>
-      <div class="row" id="atalhos" aria-label="Atalhos de DiasConsumo">
-        <button class="sec mini" data-ate="15">até 15 d</button><button class="sec mini" data-ate="30">até 30 d</button><button class="sec mini" data-ate="45">até 45 d</button><button class="sec mini" data-de="90">90 d ou mais</button><button class="sec mini" data-limpa="1">limpar</button>
+        <div class="ctipo"><label for="fCobTipo">Filtrar por</label><select id="fCobTipo"><option value="dg" selected>DiasConsumo (F1+F2)</option><option value="d2">DiasConsumo (F2)</option><option value="d1">DiasConsumo (F1)</option></select></div>
+        <div class="cdias"><label for="fCobMin">De (dias)</label><input id="fCobMin" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+        <div class="cdias"><label for="fCobMax">Até (dias)</label><input id="fCobMax" type="number" min="0" step="1" inputmode="numeric" placeholder="sem limite"></div>
+        <div class="row" id="atalhos" aria-label="Atalhos de DiasConsumo">
+          <button class="sec mini" data-ate="15">até 15 d</button><button class="sec mini" data-ate="30">até 30 d</button><button class="sec mini" data-ate="45">até 45 d</button><button class="sec mini" data-de="90">90 d ou mais</button><button class="sec mini" data-limpa="1">limpar</button>
+        </div>
       </div>
     </div>
-    <div class="row" style="justify-content:space-between">
+    <div class="row" id="linhaConta" style="justify-content:space-between">
       <div class="row" style="gap:4px 16px; min-width:0; flex:1">
         <p class="mut" id="conta" style="font-size:13px"></p>
         <div class="legenda"><span>Impacto no pedido</span><span class="barra" aria-hidden="true"></span><span id="pareto"></span></div>
@@ -881,7 +926,7 @@ async function ajustar(cd, valor){
 var marcaveis = function(){ return filtrados.filter(function(p){ return !cicloDoItem(p.cdpro); }); };
 function botaoCiclo(){
   var b = $('aplicarCiclo'), n = SEL.size, c = ATIVO;
-  b.hidden = !PERM.ajusta || !n;
+  b.hidden = !PERM.ajusta;
   b.textContent = c && c.status === 'aberto'
     ? 'Incluir ' + fmtI.format(n) + (n === 1 ? ' item' : ' itens') + ' no ciclo ' + c.id + ' (aberto)'
     : 'Aplicar ' + fmtI.format(n) + (n === 1 ? ' item' : ' itens') + ' ao ' + (c ? 'ciclo ' + c.id : 'próximo ciclo');
@@ -905,7 +950,7 @@ function atualizaBarra(){
 function passos(cur){
   var nomes = [['lista', '1', 'Escolher produtos'], ['revisar', '2', 'Revisar e incluir'], ['lancar', '3', 'Lançar ciclo']];
   return '<div class="passos">' + nomes.map(function(n){ return '<button class="passo' + (n[0] === cur ? ' on' : '') + '" data-ir="' + n[0] + '"><b>' + n[1] + '</b>' + n[2] + '</button>'; }).join('<span class="seta">→</span>')
-    + (ATIVO ? '<span class="st ' + ATIVO.status + '">Ciclo ' + ATIVO.id + ' · ' + NOME_ST[ATIVO.status] + '</span>' : '<span class="mut" style="font-size:12px; margin-left:6px">Nenhum ciclo ativo: o próximo começa ao aplicar itens</span>') + '</div>';
+    + (ATIVO ? '<span class="st ' + ATIVO.status + '">Ciclo ' + ATIVO.id + ' · ' + NOME_ST[ATIVO.status] + '</span>' : '<span class="mut" style="font-size:12px; margin-left:4px" title="O próximo ciclo começa ao aplicar itens">sem ciclo ativo</span>') + '</div>';
 }
 function desenhaPassos(){
   if (!PERM.ajusta) { $('passosLista').innerHTML = ''; return; }
@@ -1521,7 +1566,7 @@ function aplicarPerfil(){
   R.querySelector('nav.tabs').hidden = PERM.abas.length < 2;
   $('avisoForn').hidden = !PERM.forn;
   $('fornNomeTopo').textContent = PERM.forn ? (ME.fornecedor || cnpjF(ME.cnpj)) : '';
-  R.querySelector('nav.tabs button[data-tab="lista"]').textContent = PERM.ajusta ? '1 · Escolher produtos' : (PERM.forn ? 'Cotação' : 'Lista de compras');
+  R.querySelector('nav.tabs button[data-tab="lista"]').textContent = PERM.ajusta ? '1 · Produtos' : (PERM.forn ? 'Cotação' : 'Lista de compras');
   mostrarParam();
   var aba = 'lista'; try{ aba = localStorage.getItem('compras.aba') || 'lista'; }catch(e){}
   abrir(aba);
@@ -1592,6 +1637,26 @@ $('copiar').addEventListener('click', async function(){
   try{ await navigator.clipboard.writeText(txt); $('msgCopia').textContent = fmtI.format(filtrados.length) + ' linhas copiadas. Cole no Excel.'; }
   catch(e){ $('msgCopia').textContent = 'O navegador bloqueou a cópia. Tente pelo computador.'; }
 });
+
+
+/* filtros extras recolhidos */
+function contaFiltrosExtras(){
+  var n = ['fCtrl', 'fSitua', 'fForn', 'fCobMin', 'fCobMax'].filter(function(id){ return $(id).value !== ''; }).length;
+  if ($('fCobMin').value !== '' && $('fCobMax').value !== '') n--;
+  var aberto = !$('maisFiltros').hidden;
+  $('btnMaisFiltros').textContent = (aberto ? 'Menos filtros ▴' : 'Mais filtros ▾') + (n ? ' (' + n + ')' : '');
+  $('btnMaisFiltros').classList.toggle('ativo', n > 0);
+  $('btnMaisFiltros').setAttribute('aria-expanded', aberto);
+}
+$('btnMaisFiltros').addEventListener('click', function(){
+  $('maisFiltros').hidden = !$('maisFiltros').hidden;
+  try{ localStorage.setItem('compras.maisfiltros', $('maisFiltros').hidden ? '0' : '1'); }catch(e){}
+  contaFiltrosExtras(); medir();
+});
+try{ if (localStorage.getItem('compras.maisfiltros') === '1') $('maisFiltros').hidden = false; }catch(e){}
+['fCtrl', 'fSitua', 'fForn', 'fCobMin', 'fCobMax', 'fCobTipo'].forEach(function(id){ $(id).addEventListener('input', contaFiltrosExtras); });
+$('atalhos').addEventListener('click', function(){ setTimeout(contaFiltrosExtras, 0); });
+contaFiltrosExtras();
 
 /* altura do cabeçalho (a tabela rola por dentro logo abaixo) */
 var hdr = R.querySelector('header.top');
