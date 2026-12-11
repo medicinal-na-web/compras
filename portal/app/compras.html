@@ -952,8 +952,9 @@ function atualizaBarra(){
 }
 function passos(cur){
   var nomes = [['lista', '1', 'Escolher produtos'], ['revisar', '2', 'Revisar e incluir'], ['lancar', '3', 'Lançar ciclo']];
-  return '<div class="passos">' + nomes.map(function(n){ return '<button class="passo' + (n[0] === cur ? ' on' : '') + '" data-ir="' + n[0] + '"><b>' + n[1] + '</b>' + n[2] + '</button>'; }).join('<span class="seta">→</span>')
-    + (ATIVO ? '<span class="st ' + ATIVO.status + '">Ciclo ' + ATIVO.id + ' · ' + NOME_ST[ATIVO.status] + '</span>' : '<span class="mut" style="font-size:12px; margin-left:4px" title="O próximo ciclo começa ao aplicar itens">sem ciclo ativo</span>') + '</div>';
+  // as etapas ficam só nas abas do cabeçalho (1 · Produtos, 2 · Revisar, 3 · Lançar); aqui, só a situação do ciclo
+  return '<div class="passos">' + (ATIVO ? '<span class="st ' + ATIVO.status + '">Ciclo ' + ATIVO.id + ' · ' + NOME_ST[ATIVO.status] + '</span>'
+    : '<span class="mut" style="font-size:12px" title="O próximo ciclo começa ao aplicar itens">Sem ciclo ativo: o próximo começa ao aplicar itens</span>') + '</div>';
 }
 function desenhaPassos(){
   if (!PERM.ajusta) { $('passosLista').innerHTML = ''; return; }
