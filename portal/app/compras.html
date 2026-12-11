@@ -223,7 +223,10 @@
 #cmproot #btnMaisFiltros{white-space:nowrap; padding:5px 10px; font-size:12.5px}
 #cmproot #btnMaisFiltros.ativo{border-color:var(--brand2); box-shadow:0 0 0 1px var(--brand2)}
 #cmproot .mais-filtros{display:flex; flex-direction:column; gap:6px; padding:8px; background:var(--bg); border-radius:10px}
-#cmproot .mais-filtros .cobfiltro{border-top:0; padding-top:0}
+#cmproot #filtroDias{border-top:0; padding-top:0; gap:6px 8px; align-items:flex-end}
+#cmproot #filtroDias .ctipo{flex:0 1 210px} #cmproot #filtroDias .cdias{flex:0 1 100px}
+#cmproot #filtroDias #atalhos button{padding:4px 8px}
+#cmproot.so-forn #filtroDias{display:none}
 #cmproot.so-forn .filtros, #cmproot.so-forn .mais-filtros, #cmproot.so-forn #btnMaisFiltros{display:none}
 #cmproot.app #sec-lista #linhaConta{font-size:12.5px}
 @media (max-width:900px){ #cmproot .filtros.base{grid-template-columns:repeat(2,minmax(0,1fr))} #cmproot .ciclobar{flex:1 1 100%} }
@@ -300,19 +303,19 @@
       <div><label for="fOrdem">Ordenar por</label><select id="fOrdem"><option value="total">Maior valor</option><option value="lista">Lista (1 a 5)</option><option value="descr">Alfabética</option></select></div>
       <div><button class="sec" id="btnMaisFiltros" aria-expanded="false" aria-controls="maisFiltros">Mais filtros ▾</button></div>
     </div>
-    <div class="mais-filtros" id="maisFiltros" hidden>
-      <div class="filtros">
-      <div><label for="fCtrl">Controlados</label><select id="fCtrl"><option value="">Todos</option><option value="1">Só controlados</option><option value="0">Sem controlados</option></select></div>
-      <div><label for="fSitua">Situação no cadastro</label><select id="fSitua"><option value="">Todas</option><option value="A">Ativos (A)</option><option value="I">Inativos (I)</option></select></div>
-      <div class="val"><label for="fForn">Fornecedor (último lote)</label><select id="fForn"><option value="">Todos</option></select></div>
-      </div>
-    <div class="cobfiltro">
-        <div class="ctipo"><label for="fCobTipo">Filtrar por</label><select id="fCobTipo"><option value="dg" selected>DiasConsumo (F1+F2)</option><option value="d2">DiasConsumo (F2)</option><option value="d1">DiasConsumo (F1)</option></select></div>
+    <div class="cobfiltro" id="filtroDias">
+        <div class="ctipo"><label for="fCobTipo" title="Dias que o estoque aguenta: estoque ÷ consumo por dia">Dias de consumo</label><select id="fCobTipo"><option value="dg" selected>DiasConsumo (F1+F2)</option><option value="d2">DiasConsumo (F2)</option><option value="d1">DiasConsumo (F1)</option></select></div>
         <div class="cdias"><label for="fCobMin">De (dias)</label><input id="fCobMin" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
         <div class="cdias"><label for="fCobMax">Até (dias)</label><input id="fCobMax" type="number" min="0" step="1" inputmode="numeric" placeholder="sem limite"></div>
         <div class="row" id="atalhos" aria-label="Atalhos de DiasConsumo">
           <button class="sec mini" data-ate="15">até 15 d</button><button class="sec mini" data-ate="30">até 30 d</button><button class="sec mini" data-ate="45">até 45 d</button><button class="sec mini" data-de="90">90 d ou mais</button><button class="sec mini" data-limpa="1">limpar</button>
         </div>
+      </div>
+    <div class="mais-filtros" id="maisFiltros" hidden>
+      <div class="filtros">
+      <div><label for="fCtrl">Controlados</label><select id="fCtrl"><option value="">Todos</option><option value="1">Só controlados</option><option value="0">Sem controlados</option></select></div>
+      <div><label for="fSitua">Situação no cadastro</label><select id="fSitua"><option value="">Todas</option><option value="A">Ativos (A)</option><option value="I">Inativos (I)</option></select></div>
+      <div class="val"><label for="fForn">Fornecedor (último lote)</label><select id="fForn"><option value="">Todos</option></select></div>
       </div>
     </div>
     <div class="row" id="linhaConta" style="justify-content:space-between">
@@ -1641,8 +1644,7 @@ $('copiar').addEventListener('click', async function(){
 
 /* filtros extras recolhidos */
 function contaFiltrosExtras(){
-  var n = ['fCtrl', 'fSitua', 'fForn', 'fCobMin', 'fCobMax'].filter(function(id){ return $(id).value !== ''; }).length;
-  if ($('fCobMin').value !== '' && $('fCobMax').value !== '') n--;
+  var n = ['fCtrl', 'fSitua', 'fForn'].filter(function(id){ return $(id).value !== ''; }).length;
   var aberto = !$('maisFiltros').hidden;
   $('btnMaisFiltros').textContent = (aberto ? 'Menos filtros ▴' : 'Mais filtros ▾') + (n ? ' (' + n + ')' : '');
   $('btnMaisFiltros').classList.toggle('ativo', n > 0);
