@@ -122,7 +122,6 @@
 #cmproot .ctl{font-size:11px; font-weight:700; color:var(--err); margin-left:6px}
 #cmproot .cobfiltro{display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; padding-top:8px; border-top:1px dashed var(--line)}
 #cmproot .cobfiltro .ctipo{flex:1 1 240px; max-width:320px} #cmproot .cobfiltro .cdias{flex:0 1 120px}
-#cmproot .cobfiltro #atalhos{padding-bottom:2px; gap:4px}
 #cmproot .params{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px}
 #cmproot .params p{font-size:12px; color:var(--mut); margin-top:4px}
 #cmproot .matriz{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px}
@@ -242,13 +241,9 @@
 #cmproot #sec-lista .filtros input,#cmproot #sec-lista .filtros select,#cmproot #sec-lista .cobfiltro input,#cmproot #sec-lista .cobfiltro select{padding:4px 8px}
 #cmproot .filtros.base{grid-template-columns:minmax(170px,2fr) repeat(4,minmax(110px,1fr)) auto auto}
 #cmproot .tbl tr.inativo td{opacity:.5} #cmproot .tbl tr.inativo td.desc{text-decoration:line-through} #cmproot .tbl tr.inativo td:first-child{opacity:1}
-#cmproot .regra-dias{display:block; font-size:12px; padding:5px 0}
 #cmproot #btnMaisFiltros{white-space:nowrap; padding:5px 10px; font-size:12.5px}
 #cmproot #btnMaisFiltros.ativo{border-color:var(--brand2); box-shadow:0 0 0 1px var(--brand2)}
 #cmproot .mais-filtros{display:flex; flex-direction:column; gap:6px; padding:8px; background:var(--bg); border-radius:10px}
-#cmproot #filtroDias{border-top:0; padding-top:0; gap:6px 8px; align-items:flex-end}
-#cmproot #filtroDias .ctipo{flex:0 1 360px} #cmproot #filtroDias .cdias{flex:0 1 100px}
-#cmproot #filtroDias #atalhos button{padding:4px 8px}
 #cmproot.so-forn #filtroDias{display:none}
 #cmproot.so-forn .filtros, #cmproot.so-forn .mais-filtros, #cmproot.so-forn #btnMaisFiltros{display:none}
 #cmproot.app #sec-lista #linhaConta{font-size:12.5px}
@@ -286,6 +281,11 @@
 #cmproot #acoesConta{flex:0 1 auto; min-width:0; flex-wrap:nowrap}
 #cmproot #acoesConta button{flex:none}
 #cmproot #msgCopia{min-width:0; max-width:460px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+/* faixa de DiasConsumo: parâmetro do ciclo, em destaque junto ao subtotal */
+#cmproot .diasbox{display:inline-flex; align-items:center; gap:5px; flex:none; margin-left:auto; padding:4px 10px; border:2px solid var(--brand); border-radius:10px; background:color-mix(in srgb,var(--brand) 8%,var(--card)); font-size:12.5px; font-weight:600; color:var(--ink); cursor:help}
+#cmproot .diasbox .dt{font-size:11px; text-transform:uppercase; letter-spacing:.04em; font-weight:800; color:var(--brand)}
+#cmproot .diasbox input{width:58px; padding:3px 6px; text-align:right; font-weight:800; font-size:14px; border-color:color-mix(in srgb,var(--brand) 40%,var(--line)); cursor:text}
+#cmproot .diasbox + .ciclobar{margin-left:0}
 </style>
 <style id="cmpCols"></style>
 
@@ -351,6 +351,13 @@
   <section id="sec-lista" class="card">
     <div class="topo-lista">
       <div id="passosLista"></div>
+      <div class="diasbox" id="filtroDias" title="DiasConsumo = dias que o estoque aguenta, pela regra de cada lista: listas 1 e 2 → estoque F2 ÷ consumo por dia; listas 3 a 5 → (estoque F1 × 60% + estoque F2) ÷ consumo por dia. Só entram na tela (e no ciclo) os itens nessa faixa; sem consumo fica de fora. Controlados das listas 1 e 2 também precisam de F1×60%+F2 abaixo de 45 dias.">
+        <span class="dt">Dias de consumo</span>
+        <input id="fCobMin" type="number" min="0" step="1" inputmode="numeric" value="0" aria-label="Dias de consumo: de">
+        <span>a</span>
+        <input id="fCobMax" type="number" min="0" step="1" inputmode="numeric" value="45" placeholder="∞" aria-label="Dias de consumo: até">
+        <span>dias</span>
+      </div>
       <div class="ciclobar" id="cicloBar" hidden>
         <div class="sub"><small>Subtotal do ciclo</small><b id="cbTotal">R$ 0,00</b><span id="cbInfo"></span></div>
         <button id="aplicarCiclo">Seguir para revisão →</button>
@@ -371,14 +378,6 @@
       <div><button class="sec" id="btnMaisFiltros" aria-expanded="false" aria-controls="maisFiltros">Mais filtros ▾</button></div>
       <div><button class="sec" id="btnIncluir" aria-expanded="false" aria-controls="painelIncluir" title="Incluir no ciclo um produto do cadastro que não está na tela, ou um item não cadastrado">+ Incluir produto</button></div>
     </div>
-    <div class="cobfiltro" id="filtroDias">
-        <div class="ctipo"><label>Dias de consumo</label><span class="mut regra-dias" title="Dias que o estoque aguenta: estoque ÷ consumo por dia. Controlados das listas 1 e 2 também precisam de F1×60%+F2 abaixo de 45 dias para entrar no pedido.">pela regra de cada lista: 1 e 2 → F2 · 3 a 5 → F1 × 60% + F2</span></div>
-        <div class="cdias"><label for="fCobMin">De (dias)</label><input id="fCobMin" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
-        <div class="cdias"><label for="fCobMax">Até (dias)</label><input id="fCobMax" type="number" min="0" step="1" inputmode="numeric" placeholder="sem limite"></div>
-        <div class="row" id="atalhos" aria-label="Atalhos de DiasConsumo">
-          <button class="sec mini" data-ate="15">até 15 d</button><button class="sec mini" data-ate="30">até 30 d</button><button class="sec mini" data-ate="45">até 45 d</button><button class="sec mini" data-de="90">90 d ou mais</button><button class="sec mini" data-limpa="1">limpar</button>
-        </div>
-      </div>
     <div class="mais-filtros" id="maisFiltros" hidden>
       <div class="filtros">
       <div><label for="fCtrl">Controlados</label><select id="fCtrl"><option value="">Todos</option><option value="1">Só controlados</option><option value="0">Sem controlados</option></select></div>
@@ -1769,11 +1768,6 @@ R.querySelectorAll('#tbl th').forEach(function(th){ th.addEventListener('click',
   var k = th.dataset.k; if (!k) return; ord = {k:k, dir: ord.k === k ? -ord.dir : (k === 'descr' || k === 'cdpro' || k === 'lista' ? 1 : -1)};
   filtrar(); tabela();
 }); });
-$('atalhos').addEventListener('click', function(e){
-  var b = e.target.closest('button'); if (!b) return;
-  $('fCobMin').value = b.dataset.de || ''; $('fCobMax').value = b.dataset.ate || '';
-  limite = 200; filtrar(); tabela();
-});
 $('mais').addEventListener('click', function(){ limite += 200; tabela(); });
 $('linhas').addEventListener('click', function(e){
   var b = e.target.closest('button[data-acao]'); if (!b) return;
@@ -1842,7 +1836,6 @@ $('btnMaisFiltros').addEventListener('click', function(){
 });
 try{ if (localStorage.getItem('compras.maisfiltros') === '1') $('maisFiltros').hidden = false; }catch(e){}
 ['fCtrl', 'fSitua', 'fForn'].forEach(function(id){ $(id).addEventListener('input', contaFiltrosExtras); });
-$('atalhos').addEventListener('click', function(){ setTimeout(contaFiltrosExtras, 0); });
 contaFiltrosExtras();
 
 /* altura do cabeçalho (a tabela rola por dentro logo abaixo) */
