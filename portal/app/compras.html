@@ -190,6 +190,20 @@
 #cmproot .ng-cots th{color:var(--mut); font-size:11px}
 #cmproot .ng-cots tr.v1 td{font-weight:700; color:var(--ok)}
 #cmproot .eco-pos{color:var(--ok); font-weight:700} #cmproot .eco-neg{color:var(--err); font-weight:700}
+#cmproot{--neg:#6b3fa0; --negbg:#f1eaf9}
+@media (prefers-color-scheme: dark){#cmproot{--neg:#b591e6; --negbg:#2a2036}}
+#cmproot nav.tabs button.tab-neg{margin-left:10px; border-color:var(--neg); color:var(--neg); position:relative}
+#cmproot nav.tabs button.tab-neg::before{content:""; position:absolute; left:-7px; top:3px; bottom:3px; border-left:1px solid var(--line)}
+#cmproot nav.tabs button.tab-neg[aria-selected="true"]{background:var(--neg); border-color:var(--neg); color:#fff}
+#cmproot #sec-negoc{border-top:4px solid var(--neg)}
+#cmproot #sec-negoc h2{color:var(--neg)}
+#cmproot #sec-negoc .tbl th{background:var(--negbg)}
+#cmproot .ng-esc{font-weight:800; color:var(--neg)}
+#cmproot .ng-cots tr.esc td{background:var(--negbg)}
+#cmproot .ng-mais{font-size:12px; padding:2px 8px; border-radius:6px; background:var(--negbg); color:var(--neg); border:1px solid var(--neg)}
+#cmproot .painel-incluir{border:1px dashed var(--brand2); border-radius:10px; padding:8px; display:flex; flex-direction:column; gap:8px; background:var(--bg)}
+#cmproot .painel-incluir .grade{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:8px; align-items:start}
+#cmproot #btnIncluir{white-space:nowrap; padding:5px 10px; font-size:12.5px}
 #cmproot .acform{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; align-items:end}
 @media (min-width:701px){
   #cmproot.app .wrap{height:calc(100dvh - var(--hdr, 130px))}
@@ -229,7 +243,7 @@
 #cmproot .ciclobar button{font-size:13.5px; padding:7px 14px; flex:none}
 #cmproot #sec-lista label{font-size:11px; margin-bottom:2px}
 #cmproot #sec-lista .filtros input,#cmproot #sec-lista .filtros select,#cmproot #sec-lista .cobfiltro input,#cmproot #sec-lista .cobfiltro select{padding:4px 8px}
-#cmproot .filtros.base{grid-template-columns:minmax(170px,2fr) repeat(4,minmax(110px,1fr)) auto}
+#cmproot .filtros.base{grid-template-columns:minmax(170px,2fr) repeat(4,minmax(110px,1fr)) auto auto}
 #cmproot .tbl tr.inativo td{opacity:.5} #cmproot .tbl tr.inativo td.desc{text-decoration:line-through} #cmproot .tbl tr.inativo td:first-child{opacity:1}
 #cmproot .regra-dias{display:block; font-size:12px; padding:5px 0}
 #cmproot #btnMaisFiltros{white-space:nowrap; padding:5px 10px; font-size:12.5px}
@@ -276,9 +290,8 @@
   <div class="brand"><i class="dot"></i><div><b>Portal de Compras</b></div></div>
   <nav class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-tab="lista">Lista de compras</button>
-    <button role="tab" aria-selected="false" data-tab="revisar" title="Revisar e incluir itens no ciclo">2 · Revisar</button>
-    <button role="tab" aria-selected="false" data-tab="lancar" title="Lançar o ciclo e enviar os convites">3 · Lançar</button>
-    <button role="tab" aria-selected="false" data-tab="negoc" title="Cotações recebidas: menor preço por item e por fornecedor">4 · Negociação</button>
+    <button role="tab" aria-selected="false" data-tab="lancar" title="Lançar o ciclo e enviar os convites">2 · Lançar</button>
+    <button role="tab" aria-selected="false" data-tab="negoc" class="tab-neg" title="Cotações recebidas: escolha do fornecedor e fechamento do ciclo">Negociação</button>
     <button role="tab" aria-selected="false" data-tab="pedido" title="Pedido por fornecedor">Por fornecedor</button>
     <button role="tab" aria-selected="false" data-tab="fornec">Fornecedores</button>
     <button role="tab" aria-selected="false" data-tab="ofertas" title="Ofertas entre farmácias">Ofertas</button>
@@ -311,11 +324,12 @@
     </div>
     <div class="filtros base">
       <div><label for="fBusca">Buscar (código ou descrição)</label><input id="fBusca" placeholder="ex.: 10928, pullulan"></div>
-      <div><label for="fAtivo" title="A caixa do código ativa ou inativa o produto na lista">Itens</label><select id="fAtivo"><option value="ativos" selected>Ativos</option><option value="inativos">Inativados</option><option value="todos">Todos</option></select></div>
+      <div><label for="fAtivo" title="Item marcado na caixa do código = inativo (fica fora do ciclo)">Itens</label><select id="fAtivo"><option value="todos" selected>Todos</option><option value="ativos">Ativos</option><option value="inativos">Inativados</option></select></div>
       <div><label for="fIndica">Mostrar</label><select id="fIndica"><option value="comprar" selected>Itens do pedido</option><option value="todos">Todos os produtos</option><option value="nao">Fora do pedido</option></select></div>
       <div><label for="fLista">Lista</label><select id="fLista"><option value="">Todas</option><option value="1">Lista 1</option><option value="2">Lista 2</option><option value="3">Lista 3</option><option value="4">Lista 4</option><option value="5">Lista 5</option></select></div>
       <div><label for="fOrdem">Ordenar por</label><select id="fOrdem"><option value="total">Maior valor</option><option value="lista">Lista (1 a 5)</option><option value="descr">Alfabética</option></select></div>
       <div><button class="sec" id="btnMaisFiltros" aria-expanded="false" aria-controls="maisFiltros">Mais filtros ▾</button></div>
+      <div><button class="sec" id="btnIncluir" aria-expanded="false" aria-controls="painelIncluir" title="Incluir no ciclo um produto do cadastro que não está na tela, ou um item não cadastrado">+ Incluir produto</button></div>
     </div>
     <div class="cobfiltro" id="filtroDias">
         <div class="ctipo"><label>Dias de consumo</label><span class="mut regra-dias" title="Dias que o estoque aguenta: estoque ÷ consumo por dia. Controlados das listas 1 e 2 também precisam de F1×60%+F2 abaixo de 45 dias para entrar no pedido.">pela regra de cada lista: 1 e 2 → F2 · 3 a 5 → F1 × 60% + F2</span></div>
@@ -332,6 +346,28 @@
       <div class="val"><label for="fForn">Fornecedor (último lote)</label><select id="fForn"><option value="">Todos</option></select></div>
       </div>
     </div>
+    <div class="painel-incluir" id="painelIncluir" hidden>
+      <div class="row" style="justify-content:space-between"><b style="font-size:13px" id="rvTitulo">Incluídos à mão no ciclo em montagem</b><span class="msg" id="rvMsg" role="status"></span></div>
+      <div class="tw" id="twRv" style="max-height:150px"><table class="tbl"><thead><tr>
+        <th>Cód.</th><th>Descrição</th><th class="r">Quantidade</th><th class="r">Preço compra</th><th class="r">Total</th><th></th>
+      </tr></thead><tbody id="linhasRv"></tbody></table></div>
+      <div class="grade">
+        <div class="bloco">
+          <h3>Produto do cadastro (fora da tela)</h3>
+          <div class="row" style="flex-wrap:nowrap"><input id="rvBusca" placeholder="código ou parte da descrição"><button class="sec" id="rvBuscar">Buscar</button></div>
+          <div class="tw" style="max-height:200px" id="rvRes" hidden><table class="tbl"><tbody id="linhasBusca"></tbody></table></div>
+        </div>
+        <div class="bloco">
+          <h3>Item não cadastrado no FórmulaCerta</h3>
+          <div class="acform" style="grid-template-columns:2fr 1fr 1fr">
+            <div><label for="avDescr">Descrição</label><input id="avDescr" placeholder="ex.: frasco âmbar 100 ml"></div>
+            <div><label for="avUnid">Unidade</label><input id="avUnid" placeholder="UN, G, ML"></div>
+            <div><label for="avQtd">Quantidade</label><input id="avQtd" inputmode="decimal"></div>
+          </div>
+          <div><button class="sec" id="avIncluir">Incluir no ciclo</button></div>
+        </div>
+      </div>
+    </div>
     <div class="row" id="linhaConta" style="justify-content:space-between">
       <div class="row" style="gap:4px 16px; min-width:0; flex:1">
         <p class="mut" id="conta" style="font-size:13px"></p>
@@ -344,7 +380,7 @@
       <th class="r">Preço por unidade</th><th class="r">Total</th><th title="Quem tem a menor cotação. Some depois que você reduz o preço.">Quem ganha</th>
     </tr></thead><tbody id="linhasForn"></tbody></table></div>
     <div class="tw" id="twMain"><table class="tbl" id="tbl"><thead><tr>
-      <th data-k="cdpro"><span class="sel"><input type="checkbox" id="selTodos" title="Ativar ou inativar todos os itens da tela" aria-label="Ativar ou inativar todos os itens da tela">Cód.</span></th>
+      <th data-k="cdpro"><span class="sel"><input type="checkbox" id="selTodos" title="Marcar = inativar todos os itens da tela; desmarcar = reativar" aria-label="Inativar ou reativar todos os itens da tela">Cód.</span></th>
       <th data-k="descr">Descrição</th>
       <th data-k="lista" title="Importância: Lista 1 (5 barras, essencial) até Lista 5 (1 barra). Linhas das listas 1, 2 e 3 em amarelo, do mais forte ao mais fraco.">Lista</th>
       <th data-k="nota" title="Financeiro · Físico · Frequência (90 dias)">Curvas<br>(F-Fi-Fr)</th>
@@ -386,34 +422,6 @@
     <div class="row"><button id="salvarParam">Salvar e recalcular</button><button class="sec" id="padrao">Valores do Power BI</button><span class="msg" id="msgParam" role="status"></span></div>
   </section>
 
-  <section id="sec-revisar" class="card" hidden>
-    <div id="passosRevisar"></div>
-    <div class="ciclo-top"><h2 id="rvTitulo">Revisar e incluir</h2><div class="row"><span class="mut">Subtotal</span><span class="destaque" id="rvTotal">R$ 0,00</span></div></div>
-    <p class="msg e" id="rvAviso" hidden></p>
-    <div class="mini-kpis" id="rvKpis"></div>
-    <div class="tw" id="twRv" style="max-height:calc(100dvh - var(--hdr, 130px) - 360px)"><table class="tbl"><thead><tr>
-      <th>Cód.</th><th>Descrição</th><th>Lista</th><th class="r">Quantidade</th><th class="r">Preço compra</th><th class="r">Total</th><th>Fornecedor habitual</th><th></th>
-    </tr></thead><tbody id="linhasRv"></tbody></table></div>
-    <div class="apos" id="rvRet" hidden style="background:var(--errbg)"></div>
-    <div class="filtros" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); align-items:start">
-      <div class="bloco">
-        <h3>Incluir produto cadastrado (fora da sugestão)</h3>
-        <div class="row" style="flex-wrap:nowrap"><input id="rvBusca" placeholder="código ou parte da descrição"><button class="sec" id="rvBuscar">Buscar</button></div>
-        <div class="tw" style="max-height:240px" id="rvRes" hidden><table class="tbl"><tbody id="linhasBusca"></tbody></table></div>
-      </div>
-      <div class="bloco">
-        <h3>Incluir item não cadastrado no FórmulaCerta</h3>
-        <div class="acform" style="grid-template-columns:2fr 1fr 1fr">
-          <div><label for="avDescr">Descrição</label><input id="avDescr" placeholder="ex.: frasco âmbar 100 ml"></div>
-          <div><label for="avUnid">Unidade</label><input id="avUnid" placeholder="UN, G, ML"></div>
-          <div><label for="avQtd">Quantidade</label><input id="avQtd" inputmode="decimal"></div>
-        </div>
-        <div><button class="sec" id="avIncluir">Incluir no ciclo</button></div>
-      </div>
-    </div>
-    <div class="row" style="justify-content:space-between"><button class="sec" data-ir="lista">← Voltar à escolha dos produtos</button><span class="msg" id="rvMsg" role="status"></span><button data-ir="lancar">Seguir para lançamento →</button></div>
-  </section>
-
   <section id="sec-lancar" class="card" hidden>
     <div id="passosLancar"></div>
     <div class="ciclo-top">
@@ -440,7 +448,7 @@
   <section id="sec-negoc" class="card" hidden>
     <div class="ciclo-top">
       <div class="row"><h2 id="ngTitulo">Negociação</h2><select id="ngCiclo" aria-label="Ciclo" style="width:auto"></select><span id="ngPrazo"></span></div>
-      <div class="row"><button class="sec mini" id="ngAtualizar">Atualizar cotações</button><button class="sec mini" id="ngCopiar">Copiar para Excel</button><span class="msg" id="ngMsg" role="status"></span></div>
+      <div class="row"><button class="sec mini" id="ngAtualizar">Atualizar cotações</button><button class="sec mini" id="ngCopiar">Copiar pedido para Excel</button><button class="mini" id="ngFechar" hidden style="background:var(--neg)"></button><span class="msg" id="ngMsg" role="status"></span></div>
     </div>
     <div class="mini-kpis" id="ngKpis"></div>
     <div class="filtros base" style="grid-template-columns:minmax(200px,2fr) repeat(2,minmax(150px,1fr))">
@@ -450,11 +458,11 @@
     </div>
     <div class="tw" id="twNg" style="max-height:calc(100dvh - var(--hdr, 130px) - 330px)"><table class="tbl"><thead><tr>
       <th>Cód.</th><th>Descrição</th><th>Lista</th><th class="r">Quantidade</th><th class="r" title="Último preço de compra (FórmulaCerta)">Preço ref.</th><th class="r">Cotações</th>
-      <th class="r">Menor preço</th><th>Fornecedor do menor preço</th><th class="r" title="Menor preço × maior entre a quantidade pedida e a mínima do fornecedor">Total</th><th class="r" title="Diferença do menor preço para o preço de referência">vs ref.</th><th class="r">2º preço</th>
+      <th class="r">Menor preço</th><th>Fornecedor do menor preço</th><th>Escolhido</th><th class="r" title="Preço escolhido × maior entre a quantidade pedida e a mínima do fornecedor">Total</th><th class="r" title="Diferença do preço escolhido para o preço de referência">vs ref.</th><th></th>
     </tr></thead><tbody id="linhasNg"></tbody></table></div>
-    <h3 style="font-size:14px">Por fornecedor</h3>
+    <h3 style="font-size:14px">Pedido por fornecedor (pela escolha de cada item)</h3>
     <div class="tw" style="max-height:220px"><table class="tbl"><thead><tr>
-      <th>Fornecedor</th><th class="r">Itens cotados</th><th class="r">Itens com o menor preço</th><th class="r">Valor pelo menor preço</th><th>Última atualização</th>
+      <th>Fornecedor</th><th class="r">Itens cotados</th><th class="r">Com o menor preço</th><th class="r">Itens escolhidos</th><th class="r">Valor do pedido</th><th>Última atualização</th>
     </tr></thead><tbody id="linhasNgForn"></tbody></table></div>
   </section>
 
@@ -572,7 +580,8 @@
         <li><b>Itens inativados</b>: na tela 1 · Produtos, todo item vem ativo. Desmarcar a caixa do código inativa o produto: ele sai do pedido, dos totais e do subtotal, e fica assim para todos até alguém reativar (filtro Itens: Inativados). Se estava no ciclo ativo, sai do ciclo.</li>
         <li><b>Quantidade</b> = consumo por dia × dias de compra, arredondada para cima: 1, 5, 10, 25, 50, 100, 250, 500, 1.000, 2.500, 5.000, 10.000, 25.000, 50.000, 100.000, 150.000, 300.000.</li>
         <li><b>Ajuste da quantidade</b>: os botões − e + andam em passos conforme a sugestão: a partir de 25.000, de 5.000 em 5.000; de 2.500 a 10.000, de 500 em 500; de 500 a 1.000, de 50 em 50; de 50 a 250, de 10 em 10; abaixo de 50, de 1 em 1. Também dá para digitar o valor.</li>
-        <li><b>Ciclo de compras</b>: o comprador filtra a lista, marca os itens (o quadradinho do cabeçalho marca todos do filtro), desmarca o que não deve entrar e clica em "Aplicar ao ciclo". Repete com outros filtros. Ao lançar, o ciclo abre a cotação e envia convite por e-mail aos fornecedores com acesso liberado; ainda aceita itens, que ficam marcados como adicionados após a abertura e geram e-mail aos fornecedores. Desmarcar um item do ciclo aberto o retira (fica inativo) e avisa os fornecedores. Só existe um ciclo ativo por vez. Ao travar, não entra nem sai mais nada.</li>
+        <li><b>Ciclo de compras</b> (duas etapas): na <b>1 · Produtos</b>, todo item sem marcação na caixa do código entra no ciclo; marcar inativa o item (fica apagado na tela, fora do ciclo, e só some com o filtro Itens: Ativos). Produtos do cadastro fora da tela e itens não cadastrados entram pelo botão "+ Incluir produto". "Gerar ciclo" monta o ciclo em montagem com o que está na tela. Na <b>2 · Lançar</b>, informe a data e a hora de fechamento e lance: os fornecedores com acesso recebem o convite. Pode haver vários ciclos abertos ao mesmo tempo; só um fica em montagem.</li>
+        <li><b>Negociação</b>: escolha o ciclo e veja, por item, o menor preço e quem o deu. O "+" mostra as outras cotações; dá para escolher outro fornecedor. O pedido por fornecedor segue as escolhas. "Fechar ciclo" encerra a cotação e congela as quantidades.</li>
         <li><b>Pedido por fornecedor</b>: escolhido o fornecedor, o valor e a base (consumo médio de 90 ou 180 dias), entram os itens com lote desse fornecedor nos últimos 3 anos. O valor vai primeiro para os itens com menos dias de estoque e sobe todos até o mesmo número de dias; itens já acima disso ficam de fora. Quantidade = consumo por dia × dias que faltam, arredondada pelos passos do − / +.</li>
         <li><b>Cotação do fornecedor</b>: ele informa o preço por unidade e a quantidade mínima. Depois do primeiro preço, só pode reduzir (−5%, −10% ou um valor menor digitado). Enquanto não reduz, vê se tem o menor preço; depois da redução, o resultado fica oculto. Total = preço × a maior entre a quantidade pedida e a mínima.</li>
       </ol>
@@ -686,12 +695,12 @@ var prods = [], porCd = {}, ATUALIZADO = null;
 var CIC = null;          // detalhe do ciclo mostrado na aba Ciclo
 var ATIVO = null;        // ciclo ativo (montagem ou aberto): {id, status, itens: {cdpro: true}}
 var CICLOS = [];
-var COTS = [], COT_CICLO = null, COT_FECHA = null, COT_FECHADA = false;   // cotação do fornecedor
+var COTS = [], COT_CICLO = null, COT_FECHA = null, COT_FECHADA = false, COT_CICLOS = [];   // cotação do fornecedor
 var CAD = null, ACESSOS = null;
 var SEL = new Set();
 var PERFIS = {
-  admin:      {abas:['lista','revisar','lancar','negoc','curvas','pedido','ofertas','param','regras','fornec','acessos'], internos:true,  valores:true,  ajusta:true,  param:true,  curvas:true},
-  comprador:  {abas:['lista','revisar','lancar','negoc','pedido','ofertas','param','regras','fornec'], internos:true, valores:true, ajusta:true, param:false, curvas:false, ocultar:[13]},
+  admin:      {abas:['lista','lancar','negoc','curvas','pedido','ofertas','param','regras','fornec','acessos'], internos:true,  valores:true,  ajusta:true,  param:true,  curvas:true},
+  comprador:  {abas:['lista','lancar','negoc','pedido','ofertas','param','regras','fornec'], internos:true, valores:true, ajusta:true, param:false, curvas:false, ocultar:[13]},
   producao:   {abas:['lista','curvas','param','regras'],        internos:true, valores:false, ajusta:false, param:false, curvas:true},
   fornecedor: {abas:['lista'], internos:false, valores:false, ajusta:false, param:false, curvas:false, forn:true},
   parceira:   {abas:['ofertas'], internos:false, valores:false, ajusta:false, param:false, curvas:false, parceira:true}
@@ -742,7 +751,7 @@ async function carregaTudo(){
     }
     filtrar(); tabela(); if (!PERM.forn) curvas();
     var aba = R.querySelector('nav.tabs button[aria-selected="true"]');
-    if (aba && (aba.dataset.tab === 'revisar' || aba.dataset.tab === 'lancar')) await ciclo();
+    if (aba && aba.dataset.tab === 'lancar') await ciclo();
     if (aba && aba.dataset.tab === 'fornec') { CAD = null; await cadastro(); }
     if (aba && aba.dataset.tab === 'acessos') { await acessos(); }
   }catch(e){ falha(e); }
@@ -882,8 +891,8 @@ var STATUS_COT = {
 function linhasFornecedor(){
   return filtrados.slice(0, limite).map(function(i){
     var un = esc(i.unida), minAcima = i.qtd_min && +i.qtd_min > +i.quantidade;
-    return '<tr data-cd="' + i.cdpro + '">' +
-      '<td class="desc">' + esc(i.descr) + (i.habitual ? ' <span class="chip" title="Último lote deste item veio de você">habitual</span>' : '') + (i.novo ? ' <span class="chip warn">novo na cotação</span>' : '') + '</td>' +
+    return '<tr data-cd="' + i.cdpro + '" data-ciclo="' + (i.ciclo || '') + '"' + (i.fechada ? ' data-fechada="1"' : '') + '>' +
+      '<td class="desc">' + esc(i.descr) + (COT_CICLOS.length > 1 ? ' <span class="chip" title="Prazo: ' + (i.fecha_em ? new Date(i.fecha_em).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '') + '">ciclo ' + i.ciclo + '</span>' : '') + (i.fechada ? ' <span class="chip err">cotação fechada</span>' : '') + (i.habitual ? ' <span class="chip" title="Último lote deste item veio de você">habitual</span>' : '') + (i.novo ? ' <span class="chip warn">novo na cotação</span>' : '') + '</td>' +
       '<td class="r"><b>' + fmtI.format(i.quantidade) + '</b> ' + un + '</td>' +
       '<td class="r"><div class="cot"><input class="min" data-c="min" inputmode="decimal" value="' + (i.qtd_min != null ? String(i.qtd_min).replace('.', ',') : '') + '" placeholder="–" aria-label="Quantidade mínima de ' + esc(i.descr) + '"> ' + un + '</div>' +
         (minAcima ? '<div class="qsug">acima do pedido: o total usa a mínima</div>' : '') + '</td>' +
@@ -898,7 +907,7 @@ function tabela(){
   kpis();
   if (PERM.forn) {
     $('linhasForn').innerHTML = linhasFornecedor();
-    if (COT_FECHADA) R.querySelectorAll('#linhasForn input, #linhasForn button').forEach(function(x){ x.disabled = true; });
+    R.querySelectorAll('#linhasForn tr[data-fechada] input, #linhasForn tr[data-fechada] button').forEach(function(x){ x.disabled = true; });
     $('conta').textContent = fmtI.format(filtrados.length) + ' itens' + (filtrados.length > limite ? ' · mostrando ' + fmtI.format(limite) : '');
     $('mais').hidden = filtrados.length <= limite; $('desfazer').hidden = true;
     return;
@@ -906,7 +915,7 @@ function tabela(){
   var linhas = filtrados.slice(0, limite).map(function(p){
     var cl = cicloDoItem(p.cdpro), cod;
     if (!PERM.ajusta) cod = p.cdpro;
-    else cod = '<label class="sel" title="' + (p.inativo ? 'Inativado: fora do pedido. Marque para reativar.' : 'Ativo no pedido. Desmarque para inativar.') + '"><input type="checkbox" data-ativo="' + p.cdpro + '"' + (p.inativo ? '' : ' checked') + ' aria-label="' + (p.inativo ? 'Reativar ' : 'Inativar ') + esc(p.descr) + '">' + p.cdpro + (cl ? '<span class="nociclo" title="No ciclo ' + cl.id + ' (' + NOME_ST[cl.status] + ')">ciclo ' + cl.id + '</span>' : '') + '</label>';
+    else cod = '<label class="sel" title="' + (p.inativo ? 'Inativo: fora do ciclo. Desmarque para reativar.' : 'No ciclo. Marque para inativar.') + '"><input type="checkbox" data-inat="' + p.cdpro + '"' + (p.inativo ? ' checked' : '') + ' aria-label="' + (p.inativo ? 'Reativar ' : 'Inativar ') + esc(p.descr) + '">' + p.cdpro + '</label>';
     var qtd = !PERM.ajusta ? (p.qtdF ? '<b>' + fmtI.format(p.qtdF) + '</b> ' + esc(p.unida) : '–')
       : '<div class="qed"><button data-acao="-" aria-label="Baixar ' + fmtI.format(p.passo) + '" title="−' + fmtI.format(p.passo) + '">−</button><input data-acao="v" inputmode="numeric" value="' + p.qtdF + '" aria-label="Quantidade de ' + esc(p.descr) + '"><button data-acao="+" aria-label="Subir ' + fmtI.format(p.passo) + '" title="+' + fmtI.format(p.passo) + '">+</button></div>' +
         (p.ajustado ? '<div class="qsug">sug. ' + fmtI.format(p.qtd) + ' · <button data-acao="r">desfazer</button></div>' : '');
@@ -964,12 +973,13 @@ async function ajustar(cd, valor){
 
 /* ---------------- ciclo: marcação na lista ---------------- */
 // itens ativos da tela, com quantidade e ainda fora do ciclo: é o que o botão aplica
-var candidatos = function(){ return filtrados.filter(function(p){ return !p.inativo && p.qtdF > 0 && !cicloDoItem(p.cdpro); }); };
+var candidatos = function(){ return filtrados.filter(function(p){ return !p.inativo && p.qtdF > 0; }); };
+var manuais = function(){ var d = ATIVO && ATIVO.det; return d ? d.itens.filter(function(i){ return !i.retirado_em && i.qtd_definida; }) : []; };
 function botaoCiclo(){
   $('aplicarCiclo').hidden = !PERM.ajusta;
   var st = $('selTodos'), m = filtrados;
-  st.checked = m.length > 0 && m.every(function(p){ return !p.inativo; });
-  st.indeterminate = !st.checked && m.some(function(p){ return !p.inativo; });
+  st.checked = m.length > 0 && m.every(function(p){ return p.inativo; });
+  st.indeterminate = !st.checked && m.some(function(p){ return p.inativo; });
   st.disabled = !m.length; st.hidden = !PERM.ajusta;
   atualizaBarra();
 }
@@ -977,33 +987,31 @@ function atualizaBarra(){
   $('cicloBar').hidden = !PERM.ajusta;
   if (!PERM.ajusta) return;
   var cand = candidatos(), nm = cand.length, marc = cand.reduce(function(s, p){ return s + p.prcomn * p.qtdF; }, 0);
-  var noCiclo = ATIVO ? ATIVO.total : 0, nc = ATIVO ? ATIVO.n : 0;
-  $('cbTotal').textContent = fmtR.format(noCiclo + marc);
-  $('cbInfo').textContent = (ATIVO ? 'Ciclo ' + ATIVO.id + ' (' + NOME_ST[ATIVO.status] + '): ' + fmtI.format(nc) + (nc === 1 ? ' item ' : ' itens ') + fmtR.format(noCiclo) : 'Novo ciclo')
-    + (nm ? ' + ' + fmtI.format(nm) + (nm === 1 ? ' item ativo na tela ' : ' itens ativos na tela ') + fmtR.format(marc) : ' · nenhum item novo na tela');
-  $('aplicarCiclo').textContent = nm ? 'Aplicar ' + fmtI.format(nm) + (nm === 1 ? ' item' : ' itens') + ' e seguir para revisão →' : 'Seguir para revisão →';
+  var man = manuais(), vm = man.reduce(function(s, i){ return s + totItem(i); }, 0);
+  $('cbTotal').textContent = fmtR.format(marc + vm);
+  $('cbInfo').textContent = fmtI.format(nm) + (nm === 1 ? ' item ativo na tela' : ' itens ativos na tela') + (man.length ? ' + ' + fmtI.format(man.length) + ' incluído' + (man.length === 1 ? '' : 's') + ' à mão' : '');
+  $('aplicarCiclo').textContent = 'Gerar ciclo com ' + fmtI.format(nm + man.length) + ' itens →';
 }
 function passos(cur){
   var nomes = [['lista', '1', 'Escolher produtos'], ['revisar', '2', 'Revisar e incluir'], ['lancar', '3', 'Lançar ciclo']];
   // as etapas ficam só nas abas do cabeçalho (1 · Produtos, 2 · Revisar, 3 · Lançar); aqui, só a situação do ciclo
-  return '<div class="passos">' + (ATIVO ? '<span class="st ' + ATIVO.status + '">Ciclo ' + ATIVO.id + ' · ' + NOME_ST[ATIVO.status] + '</span>'
-    : '<span class="mut" style="font-size:12px" title="O próximo ciclo começa ao aplicar itens">Sem ciclo ativo: o próximo começa ao aplicar itens</span>') + '</div>';
+  return '<div class="passos">' + (ATIVO ? '<span class="st ' + ATIVO.status + '">Ciclo ' + ATIVO.id + ' · ' + NOME_ST[ATIVO.status] + '</span> <span class="mut" style="font-size:12px">· itens sem marcação entram no ciclo</span>'
+    : '<span class="mut" style="font-size:12px">Itens sem marcação entram no ciclo; marque para inativar</span>') + '</div>';
 }
 function desenhaPassos(){
   if (!PERM.ajusta) { $('passosLista').innerHTML = ''; return; }
-  $('passosLista').innerHTML = passos('lista'); $('passosRevisar').innerHTML = passos('revisar'); $('passosLancar').innerHTML = passos('lancar');
+  $('passosLista').innerHTML = passos('lista'); $('passosLancar').innerHTML = passos('lancar');
 }
 R.addEventListener('click', function(e){ var b = e.target.closest('[data-ir]'); if (b && R.contains(b)) abrir(b.dataset.ir); });
 $('aplicarCiclo').addEventListener('click', async function(){
   var b = $('aplicarCiclo');
   var cand = candidatos();
-  if (!cand.length) { abrir('revisar'); return; }
+  if (!cand.length && !manuais().length) { $('msgCopia').textContent = 'Nenhum item ativo na tela.'; return; }
   b.disabled = true;
   try{
-    var r = await rpc('compras_ciclo_aplicar', {p_cdpros: cand.map(function(p){ return p.cdpro; })});
-    await recarregaAtivo();
-    $('rvMsg').textContent = fmtI.format(r.incluidos) + (r.incluidos === 1 ? ' item entrou' : ' itens entraram') + ' no ciclo ' + r.ciclo + (r.status === 'aberto' ? ' depois da abertura; os fornecedores recebem aviso por e-mail.' : '.');
-    tabela(); abrir('revisar');
+    var r = await rpc('compras_ciclo_sincronizar', {p_cdpros: cand.map(function(p){ return p.cdpro; })});
+    await recarregaAtivo(); tabela(); abrir('lancar');
+    $('lcMsg').textContent = 'Ciclo ' + r.ciclo + ' em montagem com ' + fmtI.format(r.itens) + ' itens (' + fmtI.format(r.entraram) + ' entraram, ' + fmtI.format(r.sairam) + ' saíram). Defina o prazo e lance.';
   }catch(e){ falha(e); }
   finally{ b.disabled = false; }
 });
@@ -1020,14 +1028,13 @@ async function marcarAtivo(lista, ativo){
   try{
     await rpc('compras_inativar', {p_cdpros: lista.map(function(p){ return p.cdpro; }), p_inativo: !ativo});
     lista.forEach(function(p){ p.inativo = !ativo; });
-    if (!ativo) for (var i = 0; i < lista.length; i++) { if (cicloDoItem(lista[i].cdpro)) await retirar(lista[i].cdpro); }
     $('msgCopia').textContent = (lista.length === 1 ? lista[0].descr + (ativo ? ' reativado.' : ' inativado: saiu do pedido.') : fmtI.format(lista.length) + (ativo ? ' itens reativados.' : ' itens inativados.'))
-      + (ativo ? '' : ' Para reativar, use Itens: Inativados.');
+      + (ativo ? '' : ' Ele fica apagado na tela e fora do ciclo; desmarque para reativar.');
   }catch(e){ falha(e); }
   filtrar(); tabela(); curvas();
 }
 $('selTodos').addEventListener('change', function(){
-  var ativo = $('selTodos').checked, alvo = filtrados.filter(function(p){ return p.inativo === ativo; });
+  var ativo = !$('selTodos').checked, alvo = filtrados.filter(function(p){ return p.inativo === ativo; });
   if (!ativo && alvo.length > 1 && !window.confirm('Inativar os ' + alvo.length + ' itens da tela? Eles saem do pedido até serem reativados.')) { botaoCiclo(); return; }
   marcarAtivo(alvo, ativo);
 });
@@ -1052,27 +1059,18 @@ async function ciclo(){
   desenhaPassos(); atualizaBarra(); desenhaRevisar(); desenhaCiclo();
 }
 var totItem = function(i){ return (+i.prcomn || 0) * (+i.quantidade || 0); };
+$('btnIncluir').addEventListener('click', function(){
+  var p = $('painelIncluir'); p.hidden = !p.hidden; $('btnIncluir').setAttribute('aria-expanded', !p.hidden);
+  $('btnIncluir').textContent = p.hidden ? '+ Incluir produto' : '− Fechar inclusão'; if (!p.hidden) $('rvBusca').focus(); medir();
+});
 function desenhaRevisar(){
-  var d = ATIVO && ATIVO.det, its = d ? d.itens.filter(function(i){ return !i.retirado_em; }) : [], ret = d ? d.itens.filter(function(i){ return i.retirado_em; }) : [];
-  $('rvTitulo').textContent = ATIVO ? 'Ciclo ' + ATIVO.id + ' · revisar e incluir' : 'Revisar e incluir';
-  $('rvTotal').textContent = fmtR.format(its.reduce(function(s, i){ return s + totItem(i); }, 0));
-  var av = $('rvAviso');
-  av.hidden = !(ATIVO && ATIVO.fechado);
-  av.textContent = ATIVO && ATIVO.fechado ? 'A cotação deste ciclo já fechou. Mude o prazo na etapa 3 para incluir itens, ou trave o ciclo.' : '';
-  $('rvKpis').innerHTML = [['Itens', fmtI.format(its.length)], ['Fora da sugestão', fmtI.format(its.filter(function(i){ return !i.sugerido && !i.avulso; }).length)],
-    ['Não cadastrados', fmtI.format(its.filter(function(i){ return i.avulso; }).length)], ['Sem preço de referência', fmtI.format(its.filter(function(i){ return !+i.prcomn; }).length)]]
-    .map(function(k){ return '<div class="kpi"><small>' + k[0] + '</small><b>' + k[1] + '</b></div>'; }).join('');
+  var d = ATIVO && ATIVO.det, its = d ? d.itens.filter(function(i){ return !i.retirado_em && i.qtd_definida; }) : [];
+  $('rvTitulo').textContent = 'Incluídos à mão no ciclo em montagem (' + its.length + ')';
   $('linhasRv').innerHTML = its.map(function(i){
-    var cod = i.avulso ? '<span class="chip">não cadastrado</span>' : i.cdpro;
-    var chips = (i.avulso ? '' : (!i.sugerido ? ' <span class="chip warn">fora da sugestão</span>' : '')) + (i.apos_abertura ? ' <span class="chip warn">após abertura</span>' : '');
-    var q = '<input class="qcic" data-qcic="' + i.cdpro + '" inputmode="decimal" value="' + String(+i.quantidade).replace('.', ',') + '" aria-label="Quantidade de ' + esc(i.descr) + '"> ' + esc(i.unida || '')
-      + (i.qtd_definida && !i.avulso ? '<div class="qsug">lista: ' + fmtI.format(i.qtd_lista) + ' · <button data-qvolta="' + i.cdpro + '">usar a da lista</button></div>' : '');
-    return '<tr class="' + (i.lista && i.lista <= 3 ? 'l' + i.lista : '') + '"><td>' + cod + '</td><td class="desc">' + esc(i.descr) + chips + '</td><td>' + importancia(i.lista) + '</td>'
-      + '<td class="r">' + q + '</td><td class="r">' + (+i.prcomn ? fmtR.format(i.prcomn) : '<span class="mut">–</span>') + '</td><td class="r">' + (totItem(i) ? fmtR.format(totItem(i)) : '–') + '</td>'
-      + '<td>' + esc(i.fornecedor || '–') + '</td><td><button class="sec mini" data-tirar="' + i.cdpro + '">' + (ATIVO && ATIVO.status === 'aberto' ? 'retirar' : 'tirar') + '</button></td></tr>';
-  }).join('') || '<tr><td colspan="8" class="mut">Nenhum item no ciclo ainda. Escolha os produtos na etapa 1 ou inclua abaixo.</td></tr>';
-  $('rvRet').hidden = !ret.length;
-  $('rvRet').innerHTML = '<h3>Retirados após a abertura (' + ret.length + ')</h3><ul>' + ret.map(function(i){ return '<li><b>' + esc(i.descr) + '</b> · retirado em ' + fmtD(i.retirado_em) + '</li>'; }).join('') + '</ul>';
+    return '<tr><td>' + (i.avulso ? '<span class="chip">não cadastrado</span>' : i.cdpro) + '</td><td class="desc">' + esc(i.descr) + '</td>'
+      + '<td class="r">' + fmtN.format(+i.quantidade) + ' ' + esc(i.unida || '') + '</td><td class="r">' + (+i.prcomn ? fmtR.format(i.prcomn) : '–') + '</td>'
+      + '<td class="r">' + (totItem(i) ? fmtR.format(totItem(i)) : '–') + '</td><td><button class="sec mini" data-tirar="' + i.cdpro + '">tirar</button></td></tr>';
+  }).join('') || '<tr><td colspan="6" class="mut">Nada incluído à mão. Use os campos abaixo para incluir um produto do cadastro ou um item não cadastrado.</td></tr>';
   desenhaBusca();
 }
 function desenhaBusca(){
@@ -1109,12 +1107,6 @@ $('avIncluir').addEventListener('click', async function(){
   try{ var r = await rpc('compras_ciclo_avulso', {p_descr: d, p_unida: u, p_quantidade: q}); $('avDescr').value = $('avUnid').value = $('avQtd').value = ''; await depoisDeMudar('Item não cadastrado incluído no ciclo ' + r.ciclo + (r.status === 'aberto' ? '; os fornecedores com acesso recebem aviso.' : '.')); }
   catch(e){ falha(e); } finally{ $('avIncluir').disabled = false; }
 });
-$('linhasRv').addEventListener('change', async function(e){
-  var i = e.target.closest('input[data-qcic]'); if (!i) return;
-  var v = lerNum(i.value); if (!(v >= 0)) { desenhaRevisar(); return; }
-  try{ await rpc('compras_ciclo_quantidade', {p_cdpro: +i.dataset.qcic, p_quantidade: v}); await depoisDeMudar(''); }catch(e){ falha(e); desenhaRevisar(); }
-});
-$('linhasRv').addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target.matches('input[data-qcic]')) e.target.blur(); });
 $('linhasRv').addEventListener('click', async function(e){
   var v = e.target.closest('button[data-qvolta]');
   if (v) { try{ await rpc('compras_ciclo_quantidade', {p_cdpro: +v.dataset.qvolta, p_quantidade: null}); await depoisDeMudar(''); }catch(er){ falha(er); } return; }
@@ -1130,7 +1122,7 @@ function desenhaCiclo(){
   if (!CIC) {
     $('cicloTitulo').innerHTML = 'Nenhum ciclo ainda'; $('cicloDatas').textContent = ''; $('cicloKpis').innerHTML = ''; acoes.innerHTML = '';
     pb.hidden = $('cicloApos').hidden = $('cicloRet').hidden = $('cicloEmails').hidden = true;
-    $('linhasCiclo').innerHTML = '<tr><td colspan="10" class="mut">Comece pela etapa 1: escolha os produtos e aplique ao ciclo.</td></tr>'; $('cicloHist').textContent = '';
+    $('linhasCiclo').innerHTML = '<tr><td colspan="10" class="mut">Comece pela etapa 1: deixe na tela os itens do ciclo e clique em "Gerar ciclo".</td></tr>'; $('cicloHist').textContent = '';
     return;
   }
   var c = CIC.ciclo; verId = verId || null; sv.value = String(c.id);
@@ -1174,7 +1166,7 @@ function desenhaCiclo(){
       + '<td class="r">' + fmtI.format(i.cotacoes) + '</td><td class="r">' + (i.menor_preco != null ? fmtR.format(i.menor_preco) + '<div class="qsug">' + esc(i.menor_fornecedor || '') + '</div>' : '–') + '</td>'
       + '<td>' + fmtD(i.incluido_em) + (i.apos_abertura ? ' <span class="chip warn">após abertura</span>' : '') + '</td></tr>';
   }).join('') || '<tr><td colspan="10" class="mut">Ciclo sem itens.</td></tr>';
-  $('cicloHist').textContent = c.status === 'montagem' ? 'Para mudar itens ou quantidades, volte à etapa 2.' : c.status === 'aberto' ? 'Enquanto a cotação estiver aberta, novos itens entram neste ciclo (etapa 1 ou 2) e os fornecedores são avisados.' : 'Ciclo travado: quantidades congeladas no travamento.';
+  $('cicloHist').textContent = c.status === 'montagem' ? 'Para mudar os itens, volte à etapa 1: o ciclo é gerado de novo a partir da tela.' : c.status === 'aberto' ? 'Ciclo aberto: acompanhe as cotações e feche na aba Negociação. Um novo ciclo pode ser montado na etapa 1.' : 'Ciclo fechado: quantidades congeladas.';
 }
 $('cicloVer').addEventListener('change', function(){ verId = +$('cicloVer').value; confirmaCiclo = ''; if (ATIVO && verId === ATIVO.id) verId = null; ciclo(); });
 $('lcBotao').addEventListener('click', async function(){
@@ -1201,15 +1193,15 @@ $('cicloAcoes').addEventListener('click', async function(e){
 /* ---------------- fornecedor: cotação ---------------- */
 async function carregaCotacao(){
   var r = await rpc('compras_cotacao_listar', {p_todos: true});
-  COT_CICLO = r && r.ciclo; COTS = (r && r.itens) || []; COT_FECHA = r && r.fecha_em; COT_FECHADA = !!(r && r.fechada);
+  COT_CICLO = r && r.ciclo; COTS = (r && r.itens) || []; COT_FECHA = r && r.fecha_em; COT_FECHADA = !!(r && r.fechada); COT_CICLOS = (r && r.ciclos) || [];
   var fp = $('fornPrazo'); fp.hidden = !COT_FECHA;
   if (COT_FECHA) { fp.className = 'prazo' + (COT_FECHADA ? ' fim' : ''); fp.textContent = COT_FECHADA ? 'Cotação fechada em ' + new Date(COT_FECHA).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + ': não aceita mais alterações.' : 'Prazo: até ' + new Date(COT_FECHA).toLocaleString('pt-BR', {weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + ' (horário de Brasília)'; }
   if (!COTS.some(function(i){ return i.habitual; }) && COTS.length) $('fornEscopo').value = 'todos';
 }
-async function cotar(cd, preco, min){
+async function cotar(cd, preco, min, ciclo){
   $('msgCopia').textContent = ''; $('msgCopia').classList.remove('e');
   try{
-    await rpc('compras_cotar', {p_cdpro: cd, p_preco: preco, p_qtd_min: min});
+    await rpc('compras_cotar', {p_cdpro: cd, p_preco: preco, p_qtd_min: min, p_ciclo: ciclo || null});
     await carregaCotacao(); filtrar(); tabela();
   }catch(e){
     $('msgCopia').textContent = e.message; $('msgCopia').classList.add('e');
@@ -1218,17 +1210,17 @@ async function cotar(cd, preco, min){
 }
 $('linhasForn').addEventListener('change', function(e){
   var i = e.target.closest('input[data-c]'); if (!i) return;
-  var cd = +i.closest('tr').dataset.cd, v = lerNum(i.value);
-  if (i.dataset.c === 'min') { cotar(cd, null, isNaN(v) || v <= 0 ? 0 : v); return; }
+  var tr = i.closest('tr'), cd = +tr.dataset.cd, ci = +tr.dataset.ciclo || null, v = lerNum(i.value);
+  if (i.dataset.c === 'min') { cotar(cd, null, isNaN(v) || v <= 0 ? 0 : v, ci); return; }
   if (isNaN(v)) { tabela(); return; }
   if (!(v > 0)) { $('msgCopia').textContent = 'Informe um preço maior que zero.'; tabela(); return; }
-  cotar(cd, Math.round(v * 10000) / 10000, null);
+  cotar(cd, Math.round(v * 10000) / 10000, null, ci);
 });
 $('linhasForn').addEventListener('click', function(e){
   var b = e.target.closest('button[data-c]'); if (!b) return;
-  var cd = +b.closest('tr').dataset.cd, it = COTS.find(function(x){ return x.cdpro === cd; });
+  var tr = b.closest('tr'), cd = +tr.dataset.cd, ci = +tr.dataset.ciclo || null, it = COTS.find(function(x){ return x.cdpro === cd && (!ci || x.ciclo === ci); });
   if (!it || it.preco == null) return;
-  cotar(cd, Math.round(+it.preco * (1 + Number(b.dataset.c) / 100) * 10000) / 10000, null);
+  cotar(cd, Math.round(+it.preco * (1 + Number(b.dataset.c) / 100) * 10000) / 10000, null, ci);
 });
 $('linhasForn').addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target.matches('input[data-c]')) e.target.blur(); });
 $('fornEscopo').addEventListener('change', function(){ limite = 200; filtrar(); tabela(); });
@@ -1243,69 +1235,93 @@ async function negociacao(){
   catch(e){ falha(e); $('ngMsg').textContent = ''; return; }
   desenhaNegociacao();
 }
+var NG_CONF = false;
 function desenhaNegociacao(){
   if (!NG) return;
   var c = NG.ciclo;
-  $('ngCiclo').innerHTML = (NG.ciclos || []).map(function(x){ return '<option value="' + x.id + '">Ciclo ' + x.id + ' · ' + NOME_ST[x.status] + '</option>'; }).join('');
+  $('ngCiclo').innerHTML = (NG.ciclos || []).map(function(x){ return '<option value="' + x.id + '">Ciclo ' + x.id + ' · ' + NOME_ST[x.status] + ' · ' + x.itens + ' itens' + (x.fecha_em && x.status === 'aberto' ? ' · até ' + new Date(x.fecha_em).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}) : '') + '</option>'; }).join('');
   $('ngCiclo').hidden = !(NG.ciclos || []).length;
   if (!c) {
-    $('ngTitulo').textContent = 'Negociação'; $('ngPrazo').innerHTML = ''; $('ngKpis').innerHTML = '';
-    $('linhasNg').innerHTML = '<tr><td colspan="11" class="mut">Ainda não há ciclo lançado. As cotações aparecem aqui assim que o ciclo é lançado (etapa 3) e os fornecedores começam a preencher.</td></tr>';
+    $('ngTitulo').textContent = 'Negociação'; $('ngPrazo').innerHTML = ''; $('ngKpis').innerHTML = ''; $('ngFechar').hidden = true;
+    $('linhasNg').innerHTML = '<tr><td colspan="12" class="mut">Ainda não há ciclo lançado. As cotações aparecem aqui assim que um ciclo é lançado (etapa 2) e os fornecedores começam a preencher.</td></tr>';
     $('linhasNgForn').innerHTML = ''; return;
   }
   $('ngCiclo').value = String(c.id);
   $('ngTitulo').innerHTML = 'Negociação · Ciclo ' + c.id + ' <span class="st ' + c.status + '">' + NOME_ST[c.status] + '</span>';
-  $('ngPrazo').innerHTML = c.fecha_em ? '<span class="prazo' + (c.fechado_para_fornecedor ? ' fim' : '') + '" style="padding:3px 10px; font-size:12px">' + (c.fechado_para_fornecedor ? 'Cotação fechada em ' : 'Fornecedores podem cotar até ') + dataHora(c.fecha_em) + (c.fechado_para_fornecedor ? '' : ' · ' + faltam(c.fecha_em)) + '</span>' : '';
-  var its = NG.itens, cot = its.filter(function(i){ return i.menor; });
-  var totMenor = cot.reduce(function(s, i){ return s + (+i.menor.total || 0); }, 0);
+  $('ngPrazo').innerHTML = c.fecha_em && c.status === 'aberto' ? '<span class="prazo' + (c.fechado_para_fornecedor ? ' fim' : '') + '" style="padding:3px 10px; font-size:12px">' + (c.fechado_para_fornecedor ? 'Cotação fechada para fornecedores em ' : 'Fornecedores podem cotar até ') + dataHora(c.fecha_em) + (c.fechado_para_fornecedor ? '' : ' · ' + faltam(c.fecha_em)) + '</span>' : '';
+  var fb = $('ngFechar'); fb.hidden = c.status !== 'aberto';
+  fb.textContent = NG_CONF ? 'Confirmar: fechar o ciclo ' + c.id + ' (fornecedores param de cotar)' : 'Fechar ciclo ' + c.id;
+  var its = NG.itens, cot = its.filter(function(i){ return i.escolhido; });
+  var totEsc = cot.reduce(function(s, i){ return s + (+i.escolhido.total || 0); }, 0);
+  var totMenor = cot.reduce(function(s, i){ return s + (i.menor ? +i.menor.total : 0); }, 0);
   var totRef = cot.reduce(function(s, i){ return s + (+i.preco_ref || 0) * (+i.quantidade || 0); }, 0);
-  var eco = totRef - totMenor;
-  $('ngKpis').innerHTML = [['Itens cotados', fmtI.format(cot.length) + ' de ' + fmtI.format(its.length)], ['Valor pelo menor preço', fmtR.format(totMenor)],
-    ['Pelo preço de referência', fmtR.format(totRef)], ['Economia', (eco >= 0 ? '' : '−') + fmtR.format(Math.abs(eco)) + (totRef ? ' (' + fmtP.format(eco / totRef) + ')' : '')],
-    ['Fornecedores cotando', fmtI.format((NG.fornecedores || []).length)], ['Sem cotação', fmtI.format(its.length - cot.length)]]
+  var eco = totRef - totEsc, nMan = its.filter(function(i){ return i.escolha_manual; }).length;
+  $('ngKpis').innerHTML = [['Itens cotados', fmtI.format(cot.length) + ' de ' + fmtI.format(its.length)], ['Valor do pedido (escolhas)', fmtR.format(totEsc)],
+    ['Pelo menor preço', fmtR.format(totMenor)], ['Pelo preço de referência', fmtR.format(totRef)],
+    ['Economia', (eco >= 0 ? '' : '−') + fmtR.format(Math.abs(eco)) + (totRef ? ' (' + fmtP.format(eco / totRef) + ')' : '')],
+    ['Escolhas fora do menor preço', fmtI.format(nMan)], ['Sem cotação', fmtI.format(its.length - cot.length)]]
     .map(function(k){ return '<div class="kpi"><small>' + k[0] + '</small><b>' + k[1] + '</b></div>'; }).join('');
   var q = $('ngBusca').value.trim().toLowerCase(), mo = $('ngMostrar').value, or = $('ngOrdem').value;
-  var ecoItem = function(i){ return i.menor && +i.preco_ref ? (+i.preco_ref - +i.menor.preco) * +i.quantidade : 0; };
+  var ecoItem = function(i){ return i.escolhido && +i.preco_ref ? (+i.preco_ref - +i.escolhido.preco) * +i.quantidade : 0; };
   var l = its.filter(function(i){
     if (mo === 'cotados' && !i.menor) return false;
     if (mo === 'sem' && i.menor) return false;
-    if (mo === 'acima' && !(i.menor && +i.preco_ref && +i.menor.preco > +i.preco_ref)) return false;
+    if (mo === 'acima' && !(i.escolhido && +i.preco_ref && +i.escolhido.preco > +i.preco_ref)) return false;
     return !q || (String(i.cdpro) + ' ' + i.descr + ' ' + (i.cotacoes || []).map(function(k){ return k.fornecedor; }).join(' ')).toLowerCase().indexOf(q) >= 0;
   });
   l.sort(function(a, b){
     if (or === 'descr') return chaveNome(a.descr).localeCompare(chaveNome(b.descr), 'pt-BR');
     if (or === 'economia') return ecoItem(b) - ecoItem(a);
     if (or === 'cots') return b.n_cot - a.n_cot || chaveNome(a.descr).localeCompare(chaveNome(b.descr), 'pt-BR');
-    return ((b.menor ? +b.menor.total : 0) - (a.menor ? +a.menor.total : 0)) || chaveNome(a.descr).localeCompare(chaveNome(b.descr), 'pt-BR');
+    return ((b.escolhido ? +b.escolhido.total : 0) - (a.escolhido ? +a.escolhido.total : 0)) || chaveNome(a.descr).localeCompare(chaveNome(b.descr), 'pt-BR');
   });
+  var trav = c.status === 'travado';
   $('linhasNg').innerHTML = l.map(function(i){
-    var m = i.menor, ref = +i.preco_ref, dif = m && ref ? (+m.preco - ref) / ref : null, aberto = NG_ABERTO[i.cdpro];
-    var linha = '<tr class="ng-item' + (i.lista && i.lista <= 3 ? ' l' + i.lista : '') + '" data-ng="' + i.cdpro + '"><td>' + (i.cotacoes.length ? (aberto ? '▾ ' : '▸ ') : '') + (i.avulso ? '<span class="chip">não cadastrado</span>' : i.cdpro) + '</td>'
+    var m = i.menor, e = i.escolhido, ref = +i.preco_ref, dif = e && ref ? (+e.preco - ref) / ref : null, aberto = NG_ABERTO[i.cdpro], outros = Math.max(0, i.cotacoes.length - 1);
+    var linha = '<tr class="ng-item' + (i.lista && i.lista <= 3 ? ' l' + i.lista : '') + '" data-ng="' + i.cdpro + '"><td>' + (i.avulso ? '<span class="chip">não cadastrado</span>' : i.cdpro) + '</td>'
       + '<td class="desc">' + esc(i.descr) + '</td><td>' + importancia(i.lista) + '</td>'
       + '<td class="r">' + fmtI.format(i.quantidade) + ' ' + esc(i.unida || '') + '</td><td class="r">' + (ref ? fmtR.format(ref) : '–') + '</td>'
       + '<td class="r">' + (i.n_cot ? fmtI.format(i.n_cot) : '<span class="chip warn">nenhuma</span>') + '</td>'
-      + '<td class="r ng-menor">' + (m ? fmtR.format(m.preco) : '–') + '</td><td class="ng-forn">' + (m ? esc(m.fornecedor) + (m.qtd_min && +m.qtd_min > +i.quantidade ? '<div class="qsug">mínimo ' + fmtI.format(m.qtd_min) + ' ' + esc(i.unida || '') + '</div>' : '') : '') + '</td>'
-      + '<td class="r">' + (m ? fmtR.format(m.total) : '–') + '</td>'
+      + '<td class="r ng-menor">' + (m ? fmtR.format(m.preco) : '–') + '</td><td class="ng-forn">' + (m ? esc(m.fornecedor) : '') + '</td>'
+      + '<td>' + (e ? (i.escolha_manual ? '<span class="ng-esc">' + esc(e.fornecedor) + ' · ' + fmtR.format(e.preco) + '</span> <span class="chip" title="Escolhido pelo comprador no lugar do menor preço">escolha manual</span>' : '<span class="mut">menor preço</span>') + (e.qtd_min && +e.qtd_min > +i.quantidade ? '<div class="qsug">mínimo ' + fmtI.format(e.qtd_min) + ' ' + esc(i.unida || '') + '</div>' : '') : '') + '</td>'
+      + '<td class="r">' + (e ? fmtR.format(e.total) : '–') + '</td>'
       + '<td class="r">' + (dif == null ? '–' : '<span class="' + (dif <= 0 ? 'eco-pos' : 'eco-neg') + '">' + (dif > 0 ? '+' : '') + fmtP.format(dif) + '</span>') + '</td>'
-      + '<td class="r">' + (i.segundo != null ? fmtR.format(i.segundo) : '–') + '</td></tr>';
-    if (aberto && i.cotacoes.length) linha += '<tr class="ng-det"><td colspan="11"><table class="ng-cots"><tr><th>#</th><th>Fornecedor</th><th>Preço</th><th>Qtd. mínima</th><th>Total</th><th>Lances</th><th>Atualizado</th></tr>'
-      + i.cotacoes.map(function(k){ return '<tr class="v' + k.pos + '"><td>' + k.pos + 'º</td><td>' + esc(k.fornecedor) + '</td><td>' + fmtR.format(k.preco) + '</td><td>' + (k.qtd_min ? fmtI.format(k.qtd_min) + ' ' + esc(i.unida || '') : '–') + '</td><td>' + fmtR.format(k.total) + '</td><td>' + k.lances + (k.reduziu ? ' (reduziu)' : '') + '</td><td>' + fmtD(k.atualizado_em) + '</td></tr>'; }).join('')
-      + '</table></td></tr>';
+      + '<td>' + (outros ? '<button class="ng-mais" data-ngmais="' + i.cdpro + '" title="Ver todas as cotações e escolher outro fornecedor">' + (aberto ? '− fechar' : '+ ' + outros + (outros === 1 ? ' cotação' : ' cotações')) + '</button>' : '') + '</td></tr>';
+    if (aberto && i.cotacoes.length) linha += '<tr class="ng-det"><td colspan="12"><table class="ng-cots"><tr><th></th><th>#</th><th>Fornecedor</th><th>Preço</th><th>Qtd. mínima</th><th>Total</th><th>Lances</th><th>Atualizado</th></tr>'
+      + i.cotacoes.map(function(k){ var sel = e && e.cnpj === k.cnpj; return '<tr class="v' + k.pos + (sel ? ' esc' : '') + '"><td><label class="sel" style="margin:0"><input type="radio" name="ng' + i.cdpro + '" data-ngesc="' + i.cdpro + '" value="' + k.cnpj + '"' + (sel ? ' checked' : '') + (trav ? ' disabled' : '') + '> ' + (sel ? 'escolhido' : 'escolher') + '</label></td><td>' + k.pos + 'º</td><td>' + esc(k.fornecedor) + '</td><td>' + fmtR.format(k.preco) + '</td><td>' + (k.qtd_min ? fmtI.format(k.qtd_min) + ' ' + esc(i.unida || '') : '–') + '</td><td>' + fmtR.format(k.total) + '</td><td>' + k.lances + (k.reduziu ? ' (reduziu)' : '') + '</td><td>' + fmtD(k.atualizado_em) + '</td></tr>'; }).join('')
+      + '</table>' + (i.escolha_manual && !trav ? '<button class="rev" data-ngvolta="' + i.cdpro + '" style="margin-top:4px">voltar ao menor preço</button>' : '') + '</td></tr>';
     return linha;
-  }).join('') || '<tr><td colspan="11" class="mut">' + (its.length ? 'Nenhum item com esse filtro.' : 'Ciclo sem itens.') + '</td></tr>';
+  }).join('') || '<tr><td colspan="12" class="mut">' + (its.length ? 'Nenhum item com esse filtro.' : 'Ciclo sem itens.') + '</td></tr>';
   $('linhasNgForn').innerHTML = (NG.fornecedores || []).map(function(f){
-    return '<tr><td><b>' + esc(f.fornecedor) + '</b><div class="qsug">' + cnpjF(f.cnpj) + '</div></td><td class="r">' + fmtI.format(f.itens_cotados) + '</td><td class="r">' + fmtI.format(f.itens_menor) + '</td><td class="r">' + fmtR.format(f.total_menor) + '</td><td>' + fmtD(f.ultima) + '</td></tr>';
-  }).join('') || '<tr><td colspan="5" class="mut">Nenhum fornecedor cotou ainda.</td></tr>';
+    return '<tr><td><b>' + esc(f.fornecedor) + '</b><div class="qsug">' + cnpjF(f.cnpj) + '</div></td><td class="r">' + fmtI.format(f.itens_cotados) + '</td><td class="r">' + fmtI.format(f.itens_menor) + '</td><td class="r"><b>' + fmtI.format(f.itens) + '</b></td><td class="r"><b>' + fmtR.format(f.total) + '</b></td><td>' + fmtD(f.ultima) + '</td></tr>';
+  }).join('') || '<tr><td colspan="6" class="mut">Nenhum fornecedor cotou ainda.</td></tr>';
 }
-$('linhasNg').addEventListener('click', function(e){ var tr = e.target.closest('tr[data-ng]'); if (!tr) return; var cd = +tr.dataset.ng; NG_ABERTO[cd] = !NG_ABERTO[cd]; desenhaNegociacao(); });
+async function ngEscolher(cd, cnpj){
+  try{ await rpc('compras_negociacao_escolher', {p_ciclo: NG.ciclo.id, p_cdpro: cd, p_cnpj: cnpj}); await negociacao(); $('ngMsg').textContent = cnpj ? 'Fornecedor escolhido.' : 'Voltou ao menor preço.'; }
+  catch(e){ falha(e); }
+}
+$('linhasNg').addEventListener('change', function(e){ var r = e.target.closest('input[data-ngesc]'); if (r) ngEscolher(+r.dataset.ngesc, r.value); });
+$('ngFechar').addEventListener('click', async function(){
+  if (!NG || !NG.ciclo) return;
+  if (!NG_CONF) { NG_CONF = true; desenhaNegociacao(); setTimeout(function(){ if (NG_CONF) { NG_CONF = false; desenhaNegociacao(); } }, 6000); return; }
+  NG_CONF = false; $('ngFechar').disabled = true;
+  try{ await rpc('compras_ciclo_travar', {p_ciclo: NG.ciclo.id}); await negociacao(); $('ngMsg').textContent = 'Ciclo fechado. Fornecedores não alteram mais; o pedido segue as escolhas.'; }
+  catch(er){ falha(er); }
+  finally{ $('ngFechar').disabled = false; }
+});
+$('linhasNg').addEventListener('click', function(e){
+  var v = e.target.closest('button[data-ngvolta]'); if (v) { ngEscolher(+v.dataset.ngvolta, null); return; }
+  var b = e.target.closest('button[data-ngmais]'); if (!b) return; var cd = +b.dataset.ngmais; NG_ABERTO[cd] = !NG_ABERTO[cd]; desenhaNegociacao();
+});
 ['ngBusca', 'ngMostrar', 'ngOrdem'].forEach(function(id){ $(id).addEventListener('input', desenhaNegociacao); });
 $('ngCiclo').addEventListener('change', function(){ NG_CICLO = +$('ngCiclo').value; negociacao(); });
 $('ngAtualizar').addEventListener('click', negociacao);
 $('ngCopiar').addEventListener('click', async function(){
   if (!NG || !NG.itens) return;
   var n = function(v){ return v == null ? '' : String(Math.round(v * 10000) / 10000).replace('.', ','); };
-  var txt = ['Código\tDescrição\tUnidade\tLista\tQuantidade\tPreço ref.\tCotações\tMenor preço\tFornecedor do menor preço\tCNPJ\tTotal\t2º preço']
-    .concat(NG.itens.map(function(i){ var m = i.menor || {}; return [i.avulso ? '' : i.cdpro, i.descr, i.unida, i.lista || '', n(+i.quantidade), n(+i.preco_ref), i.n_cot, n(m.preco), m.fornecedor || '', m.cnpj ? cnpjF(m.cnpj) : '', n(m.total), n(i.segundo)].join('\t'); })).join('\n');
+  var txt = ['Fornecedor escolhido\tCNPJ\tCódigo\tDescrição\tUnidade\tQuantidade\tPreço\tQtd. mínima\tTotal\tMenor preço\tFornecedor do menor preço\tPreço ref.']
+    .concat(NG.itens.filter(function(i){ return i.escolhido; }).sort(function(a, b){ return String(a.escolhido.fornecedor).localeCompare(String(b.escolhido.fornecedor)) || chaveNome(a.descr).localeCompare(chaveNome(b.descr)); })
+      .map(function(i){ var e = i.escolhido, m = i.menor || {}; return [e.fornecedor, cnpjF(e.cnpj), i.avulso ? '' : i.cdpro, i.descr, i.unida, n(+i.quantidade), n(e.preco), n(e.qtd_min), n(e.total), n(m.preco), m.fornecedor || '', n(+i.preco_ref)].join('\t'); })).join('\n');
   try{ await navigator.clipboard.writeText(txt); $('ngMsg').textContent = fmtI.format(NG.itens.length) + ' linhas copiadas.'; }catch(e){ $('ngMsg').textContent = 'O navegador bloqueou a cópia.'; }
 });
 
@@ -1670,12 +1686,12 @@ function abrir(t){
   if (PERM.abas.indexOf(t) < 0) t = PERM.abas[0];
   if (t !== 'ofertas' && VER) { VER = null; try{ $('ofVerSel').value = ''; aplicaVisualizacao(); }catch(e){} }
   R.querySelectorAll('nav.tabs button').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.tab === t); });
-  ['lista','revisar','lancar','negoc','curvas','pedido','ofertas','param','regras','fornec','acessos'].forEach(function(s){ $('sec-' + s).hidden = s !== t; });
+  ['lista','lancar','negoc','curvas','pedido','ofertas','param','regras','fornec','acessos'].forEach(function(s){ $('sec-' + s).hidden = s !== t; });
   R.classList.toggle('app', t === 'lista');
   try{ localStorage.setItem('compras.aba', t); }catch(e){}
   if (!ME) return;
   if (t === 'fornec') cadastro();
-  if (t === 'revisar' || t === 'lancar' || (t === 'lista' && PERM.ajusta)) ciclo();
+  if (t === 'lancar' || (t === 'lista' && PERM.ajusta)) ciclo();
   if (t === 'acessos') acessos();
   if (t === 'pedido') pfFornecedores();
   if (t === 'negoc') negociacao();
@@ -1718,8 +1734,8 @@ $('linhas').addEventListener('click', function(e){
   ajustar(cd, a === '+' ? Math.floor(q / s) * s + s : Math.max(0, Math.ceil(q / s) * s - s));
 });
 $('linhas').addEventListener('change', function(e){
-  var at = e.target.closest('input[data-ativo]');
-  if (at) { var pp = porCd[+at.dataset.ativo]; if (pp) marcarAtivo([pp], at.checked); return; }
+  var at = e.target.closest('input[data-inat]');
+  if (at) { var pp = porCd[+at.dataset.inat]; if (pp) marcarAtivo([pp], !at.checked); return; }
   var i = e.target.closest('input[data-acao="v"]'); if (!i) return;
   var v = lerNum(i.value), cd = +i.closest('tr').dataset.cd;
   if (isNaN(v)) { i.value = porCd[cd].qtdF; return; }
