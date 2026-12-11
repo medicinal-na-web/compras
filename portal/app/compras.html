@@ -112,8 +112,8 @@
 #cmproot button.perigo{color:var(--err)}
 #cmproot .aviso{background:var(--soft); border-radius:10px; padding:8px 12px; font-size:13px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center}
 #cmproot .aviso select{width:auto}
-#cmproot.sem-int #tbl tr > :nth-child(n+3):nth-child(-n+10){display:none}
-#cmproot.sem-val #tbl tr > :nth-child(n+12){display:none}
+#cmproot.sem-int #tbl tr > :nth-child(n+3):nth-child(-n+8){display:none}
+#cmproot.sem-val #tbl tr > :nth-child(n+10){display:none}
 #cmproot.so-forn .filtros,#cmproot.so-forn .cobfiltro,#cmproot.sem-val .legenda,#cmproot.sem-val .val{display:none}
 #cmproot .perm{border-collapse:collapse; width:100%; font-size:13px}
 #cmproot .perm th,#cmproot .perm td{border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top}
@@ -219,12 +219,14 @@
 #cmproot .ciclobar button{font-size:13.5px; padding:7px 14px; flex:none}
 #cmproot #sec-lista label{font-size:11px; margin-bottom:2px}
 #cmproot #sec-lista .filtros input,#cmproot #sec-lista .filtros select,#cmproot #sec-lista .cobfiltro input,#cmproot #sec-lista .cobfiltro select{padding:4px 8px}
-#cmproot .filtros.base{grid-template-columns:minmax(180px,2fr) repeat(3,minmax(130px,1fr)) auto}
+#cmproot .filtros.base{grid-template-columns:minmax(170px,2fr) repeat(4,minmax(110px,1fr)) auto}
+#cmproot .tbl tr.inativo td{opacity:.5} #cmproot .tbl tr.inativo td.desc{text-decoration:line-through} #cmproot .tbl tr.inativo td:first-child{opacity:1}
+#cmproot .regra-dias{display:block; font-size:12px; padding:5px 0}
 #cmproot #btnMaisFiltros{white-space:nowrap; padding:5px 10px; font-size:12.5px}
 #cmproot #btnMaisFiltros.ativo{border-color:var(--brand2); box-shadow:0 0 0 1px var(--brand2)}
 #cmproot .mais-filtros{display:flex; flex-direction:column; gap:6px; padding:8px; background:var(--bg); border-radius:10px}
 #cmproot #filtroDias{border-top:0; padding-top:0; gap:6px 8px; align-items:flex-end}
-#cmproot #filtroDias .ctipo{flex:0 1 210px} #cmproot #filtroDias .cdias{flex:0 1 100px}
+#cmproot #filtroDias .ctipo{flex:0 1 360px} #cmproot #filtroDias .cdias{flex:0 1 100px}
 #cmproot #filtroDias #atalhos button{padding:4px 8px}
 #cmproot.so-forn #filtroDias{display:none}
 #cmproot.so-forn .filtros, #cmproot.so-forn .mais-filtros, #cmproot.so-forn #btnMaisFiltros{display:none}
@@ -298,13 +300,14 @@
     </div>
     <div class="filtros base">
       <div><label for="fBusca">Buscar (código ou descrição)</label><input id="fBusca" placeholder="ex.: 10928, pullulan"></div>
+      <div><label for="fAtivo" title="A caixa do código ativa ou inativa o produto na lista">Itens</label><select id="fAtivo"><option value="ativos" selected>Ativos</option><option value="inativos">Inativados</option><option value="todos">Todos</option></select></div>
       <div><label for="fIndica">Mostrar</label><select id="fIndica"><option value="comprar" selected>Itens do pedido</option><option value="todos">Todos os produtos</option><option value="nao">Fora do pedido</option></select></div>
       <div><label for="fLista">Lista</label><select id="fLista"><option value="">Todas</option><option value="1">Lista 1</option><option value="2">Lista 2</option><option value="3">Lista 3</option><option value="4">Lista 4</option><option value="5">Lista 5</option></select></div>
       <div><label for="fOrdem">Ordenar por</label><select id="fOrdem"><option value="total">Maior valor</option><option value="lista">Lista (1 a 5)</option><option value="descr">Alfabética</option></select></div>
       <div><button class="sec" id="btnMaisFiltros" aria-expanded="false" aria-controls="maisFiltros">Mais filtros ▾</button></div>
     </div>
     <div class="cobfiltro" id="filtroDias">
-        <div class="ctipo"><label for="fCobTipo" title="Dias que o estoque aguenta: estoque ÷ consumo por dia">Dias de consumo</label><select id="fCobTipo"><option value="dg" selected>DiasConsumo (F1+F2)</option><option value="d2">DiasConsumo (F2)</option><option value="d1">DiasConsumo (F1)</option></select></div>
+        <div class="ctipo"><label>Dias de consumo</label><span class="mut regra-dias" title="Dias que o estoque aguenta: estoque ÷ consumo por dia">pela regra de cada lista: 1 e 2 → F2 · 3 a 5 → F1 × 60% + F2</span></div>
         <div class="cdias"><label for="fCobMin">De (dias)</label><input id="fCobMin" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
         <div class="cdias"><label for="fCobMax">Até (dias)</label><input id="fCobMax" type="number" min="0" step="1" inputmode="numeric" placeholder="sem limite"></div>
         <div class="row" id="atalhos" aria-label="Atalhos de DiasConsumo">
@@ -330,16 +333,14 @@
       <th class="r">Preço por unidade</th><th class="r">Total</th><th title="Quem tem a menor cotação. Some depois que você reduz o preço.">Quem ganha</th>
     </tr></thead><tbody id="linhasForn"></tbody></table></div>
     <div class="tw" id="twMain"><table class="tbl" id="tbl"><thead><tr>
-      <th data-k="cdpro"><span class="sel"><input type="checkbox" id="selTodos" title="Marcar todos os itens do filtro (aplicar a todos)" aria-label="Marcar todos os itens do filtro">Cód.</span></th>
+      <th data-k="cdpro"><span class="sel"><input type="checkbox" id="selTodos" title="Ativar ou inativar todos os itens da tela" aria-label="Ativar ou inativar todos os itens da tela">Cód.</span></th>
       <th data-k="descr">Descrição</th>
       <th data-k="lista" title="Importância: Lista 1 (5 barras, essencial) até Lista 5 (1 barra). Linhas das listas 1, 2 e 3 em amarelo, do mais forte ao mais fraco.">Lista</th>
       <th data-k="nota" title="Financeiro · Físico · Frequência (90 dias)">Curvas<br>(F-Fi-Fr)</th>
       <th data-k="e1" class="r">Estoque F1</th>
       <th data-k="e2" class="r">Estoque F2</th>
       <th data-k="media" class="r" title="30 × consumo por dia. Consumo por dia = (consumo de 30 dias + consumo de 90 dias) ÷ 120">Consumo30D</th>
-      <th data-k="dg" class="r" title="Dias que o estoque aguenta: (estoque F1 × peso + estoque F2) ÷ consumo por dia">DiasConsumo<br>(F1+F2)</th>
-      <th data-k="d2" class="r" title="Dias que o estoque da filial 2 aguenta: estoque F2 ÷ consumo por dia">DiasConsumo<br>(F2)</th>
-      <th data-k="d1" class="r" title="Dias que o estoque da filial 1 aguenta: estoque F1 ÷ consumo por dia. Decide a compra das listas 1, 2 e 3.">DiasConsumo<br>(F1)</th>
+      <th data-k="dl" class="r" title="Dias que o estoque aguenta pela regra da lista: listas 1 e 2 = estoque F2 ÷ consumo por dia; listas 3 a 5 = (estoque F1 × 60% + estoque F2) ÷ consumo por dia">DiasConsumo<br>(regra da lista)</th>
       <th data-k="qtdF" class="r" title="Sugestão do cálculo. Ajuste com − e + ou digitando.">Quantidade</th>
       <th data-k="prcomn" class="r">Preço compra</th>
       <th data-k="total" class="r" aria-sort="descending">Total</th>
@@ -364,8 +365,8 @@
     <h2>Parâmetros da lista</h2>
     <p class="mut" id="paramInfo"></p>
     <div class="params">
-      <div><label for="pCobGeral">Limite geral de dias (lista 3 pela F1; listas 4 e 5 pela F1+F2)</label><input id="pCobGeral" type="number" min="0" step="1"><p>Listas 3, 4 e 5 compram quando o DiasConsumo (F1+F2) fica até este valor. Listas 1 e 2 usam para controlados.</p></div>
-      <div><label for="pCobF2">DiasConsumo (F1) máximo · listas 1 e 2</label><input id="pCobF2" type="number" min="0" step="1"><p>Listas 1 e 2 compram quando o estoque da filial 1 dura até este número de dias (desde 30/11/2026 só a filial 1 conta). Era 45; foi reduzido para 30 em 15/12/2025.</p></div>
+      <div><label for="pCobGeral">DiasConsumo (F1×peso+F2) máximo · listas 3, 4 e 5</label><input id="pCobGeral" type="number" min="0" step="1"><p>Listas 3, 4 e 5 compram quando o DiasConsumo (F1+F2) fica até este valor. Listas 1 e 2 usam para controlados.</p></div>
+      <div><label for="pCobF2">DiasConsumo (F2) máximo · listas 1 e 2</label><input id="pCobF2" type="number" min="0" step="1"><p>Listas 1 e 2 compram quando o estoque da filial 2 dura até este número de dias. Era 45; foi reduzido para 30 em 15/12/2025.</p></div>
       <div><label for="pPeso">Peso do estoque da filial 1</label><input id="pPeso" type="number" min="0" max="1" step="0.05"><p>DiasConsumo (F1+F2) = (estoque F1 × peso + estoque F2) ÷ consumo por dia.</p></div>
       <div><label for="pDias">Dias de compra</label><input id="pDias" type="number" min="1" step="1"><p>Quantidade = consumo por dia × dias, arredondada para cima até a próxima embalagem. Ajustes manuais da quantidade continuam valendo.</p></div>
       <div><label for="pCorteA">Corte da curva A</label><input id="pCorteA" type="number" min="0" max="1" step="0.01"><p>Produtos que somam até esta fração do total acumulado.</p></div>
@@ -534,8 +535,9 @@
         <li><b>Lista</b> pela soma das notas (A = 3, B = 2, C = 1): 8–9 → Lista 1; 6–7 → Lista 2; 5 → Lista 3; 4 → Lista 4; 3 (C/C/C) → Lista 5.</li>
         <li><b>Consumo por dia</b> = (consumo de 30 dias + consumo de 90 dias) ÷ 120. Os últimos 30 dias contam em dobro.</li>
         <li><b>Consumo30D</b> = 30 × consumo por dia.</li>
-        <li><b>DiasConsumo (F1)</b> = estoque F1 ÷ consumo por dia. <b>DiasConsumo (F1+F2)</b> = (estoque F1 × peso + estoque F2) ÷ consumo por dia. <b>DiasConsumo (F2)</b> = estoque F2 ÷ consumo por dia (só informativo).</li>
-        <li><b>Indicação</b> (desde 30/11/2026, listas 1, 2 e 3 olham só o estoque da filial 1): Listas 1–2 compram com DiasConsumo (F1) até o limite das listas 1 e 2 (30). Lista 3 compra com DiasConsumo (F1) até o limite geral (45). Listas 4–5 compram com DiasConsumo (F1+F2) até o limite geral (Lista 5 só se teve consumo).</li>
+        <li><b>DiasConsumo pela regra da lista</b>: listas 1 e 2 = estoque F2 ÷ consumo por dia; listas 3, 4 e 5 = (estoque F1 × 60% + estoque F2) ÷ consumo por dia. O filtro de dias e a coluna da lista usam sempre a regra do item.</li>
+        <li><b>Indicação</b> (regra de 11/12/2026): Listas 1–2 compram com DiasConsumo (F2) até 30 dias. Listas 3–5 compram com DiasConsumo (F1 × 60% + F2) até 45 dias (Lista 5 só se teve consumo).</li>
+        <li><b>Itens inativados</b>: na tela 1 · Produtos, todo item vem ativo. Desmarcar a caixa do código inativa o produto: ele sai do pedido, dos totais e do subtotal, e fica assim para todos até alguém reativar (filtro Itens: Inativados). Se estava no ciclo ativo, sai do ciclo.</li>
         <li><b>Quantidade</b> = consumo por dia × dias de compra, arredondada para cima: 1, 5, 10, 25, 50, 100, 250, 500, 1.000, 2.500, 5.000, 10.000, 25.000, 50.000, 100.000, 150.000, 300.000.</li>
         <li><b>Ajuste da quantidade</b>: os botões − e + andam em passos conforme a sugestão: a partir de 25.000, de 5.000 em 5.000; de 2.500 a 10.000, de 500 em 500; de 500 a 1.000, de 50 em 50; de 50 a 250, de 10 em 10; abaixo de 50, de 1 em 1. Também dá para digitar o valor.</li>
         <li><b>Ciclo de compras</b>: o comprador filtra a lista, marca os itens (o quadradinho do cabeçalho marca todos do filtro), desmarca o que não deve entrar e clica em "Aplicar ao ciclo". Repete com outros filtros. Ao lançar, o ciclo abre a cotação e envia convite por e-mail aos fornecedores com acesso liberado; ainda aceita itens, que ficam marcados como adicionados após a abertura e geram e-mail aos fornecedores. Desmarcar um item do ciclo aberto o retira (fica inativo) e avisa os fornecedores. Só existe um ciclo ativo por vez. Ao travar, não entra nem sai mais nada.</li>
@@ -657,7 +659,7 @@ var CAD = null, ACESSOS = null;
 var SEL = new Set();
 var PERFIS = {
   admin:      {abas:['lista','revisar','lancar','curvas','pedido','ofertas','param','regras','fornec','acessos'], internos:true,  valores:true,  ajusta:true,  param:true,  curvas:true},
-  comprador:  {abas:['lista','revisar','lancar','pedido','ofertas','param','regras','fornec'], internos:true, valores:true, ajusta:true, param:false, curvas:false, ocultar:[8, 9, 10, 15]},
+  comprador:  {abas:['lista','revisar','lancar','pedido','ofertas','param','regras','fornec'], internos:true, valores:true, ajusta:true, param:false, curvas:false, ocultar:[13]},
   producao:   {abas:['lista','curvas','param','regras'],        internos:true, valores:false, ajusta:false, param:false, curvas:true},
   fornecedor: {abas:['lista'], internos:false, valores:false, ajusta:false, param:false, curvas:false, forn:true},
   parceira:   {abas:['ofertas'], internos:false, valores:false, ajusta:false, param:false, curvas:false, parceira:true}
@@ -666,8 +668,8 @@ var PERM = PERFIS.admin;
 var NOME_ST = {montagem:'em montagem', aberto:'aberto para cotação', travado:'travado'};
 var NOME_PAPEL = {admin:'administrador', comprador:'comprador', producao:'produção', fornecedor:'fornecedor', parceira:'farmácia parceira'};
 var LISTA_REGRA = function(l){
-  return l <= 2 ? 'DiasConsumo (F1) ≤ ' + P.cobF2 : l === 3 ? 'DiasConsumo (F1) ≤ ' + P.cobGeral
-       : l === 5 ? 'Teve consumo e DiasConsumo (F1+F2) ≤ ' + P.cobGeral : 'DiasConsumo (F1+F2) ≤ ' + P.cobGeral;
+  return l <= 2 ? 'DiasConsumo (F2) ≤ ' + P.cobF2 : l === 3 ? 'DiasConsumo (F1×60%+F2) ≤ ' + P.cobGeral
+       : l === 5 ? 'Teve consumo e DiasConsumo (F1×60%+F2) ≤ ' + P.cobGeral : 'DiasConsumo (F1×60%+F2) ≤ ' + P.cobGeral;
 };
 
 var fmtN = new Intl.NumberFormat('pt-BR', {maximumFractionDigits:2});
@@ -696,7 +698,7 @@ async function inicia(){
 async function carregaTudo(){
   limpaFalha();
   $('cmpAtualizar').disabled = true;
-  if (!prods.length && !COTS.length) $('linhas').innerHTML = '<tr><td colspan="15" class="carregando">Carregando a lista…</td></tr>';
+  if (!prods.length && !COTS.length) $('linhas').innerHTML = '<tr><td colspan="13" class="carregando">Carregando a lista…</td></tr>';
   try{
     if (PERM.parceira) { await ofertas(); return; }
     if (PERM.forn) { await carregaCotacao(); }
@@ -724,6 +726,7 @@ function montaLista(d){
   prods.forEach(function(p){
     ['e1','e2','f30','f90','media','qtd','qtdF','prcomn'].forEach(function(k){ p[k] = p[k] == null ? (k === 'prcomn' && !PERM.valores ? 0 : 0) : Number(p[k]); });
     p.dg = p.dg == null ? null : Number(p.dg); p.d2 = p.d2 == null ? null : Number(p.d2); p.d1 = p.d1 == null ? null : Number(p.d1);
+    p.inativo = !!p.inativo; p.dl = p.lista <= 2 ? p.d2 : p.dg; p.base = p.lista <= 2 ? 'F2' : 'F1×60%+F2';
     p.nf = NOTA[p.cf]; p.nfi = NOTA[p.cfi]; p.nq = NOTA[p.cfr]; p.nota = p.nf + p.nfi + p.nq;
     p.forn = p.forn || (p.cdfnr ? cnpjF(p.cdfnr) : '–');
     p.passo = passoDe(p.qtd || p.qtdF || EMB.find(function(x){ return x >= p.media * 30; }) || 1);
@@ -766,14 +769,15 @@ function kpis(){
       ['Lances às cegas', fmtI.format(cot.filter(function(i){ return i.status === 'cego'; }).length), 'resultado no fechamento']
     ];
   } else {
-    var cc = filtrados.filter(function(p){ return p.qtdF > 0; });
+    var cc = filtrados.filter(function(p){ return p.qtdF > 0 && !p.inativo; });
+    var nInat = prods.filter(function(p){ return p.inativo; }).length;
     var l12 = cc.filter(function(p){ return p.lista <= 2; });
     var ctrl = cc.filter(function(p){ return p.ctrl; }).length;
     if (!PERM.valores) {
       cards = [
         ['Itens no pedido', fmtI.format(cc.length), 'de ' + fmtI.format(prods.length)],
         ['Listas 1 e 2', fmtI.format(l12.length), ''],
-        ['DiasConsumo (F1+F2) até 15', fmtI.format(filtrados.filter(function(p){ return p.dg !== null && p.dg <= 15; }).length), ''],
+        ['DiasConsumo até 15', fmtI.format(filtrados.filter(function(p){ return p.dl !== null && p.dl <= 15; }).length), 'regra da lista'],
         ['Controlados', fmtI.format(ctrl), '']
       ];
     } else {
@@ -785,7 +789,8 @@ function kpis(){
         ['Valor do pedido', fmtR.format(total), nAj ? 'sugerido ' + fmtR.format(sugerido) + ' · ' + fmtI.format(nAj) + (nAj === 1 ? ' ajuste' : ' ajustes') : ''],
         ['Listas 1 e 2', fmtI.format(l12.length), fmtR.format(l12.reduce(function(s, p){ return s + p.total; }, 0))],
         ['Controlados', fmtI.format(ctrl), ''],
-        ['Sem preço', fmtI.format(cc.filter(function(p){ return !p.prcomn; }).length), '']
+        ['Sem preço', fmtI.format(cc.filter(function(p){ return !p.prcomn; }).length), ''],
+        ['Inativados', fmtI.format(nInat), 'fora do pedido']
       ];
       if (ATIVO) cards.push(['Ciclo ' + ATIVO.id, fmtI.format(Object.keys(ATIVO.itens).length), NOME_ST[ATIVO.status]]);
     }
@@ -797,7 +802,7 @@ function kpis(){
 /* ---------------- lista ---------------- */
 var ord = {k:'total', dir:-1}, limite = 200, filtrados = [], impactoMax = 0;
 function calor(p){
-  if (!p.total) return '<td class="r mut">–</td>';
+  if (!p.total || p.inativo) return '<td class="r mut">–</td>';
   var h = impactoMax ? Math.round(4 + 56 * p.impacto / impactoMax) : 0;
   return '<td class="r heat" style="background:color-mix(in srgb, var(--heat) ' + h + '%, transparent)" title="Acumulado até este item: ' + fmtP.format(p.acum) + '">' + fmtP.format(p.impacto) + (p.acum - p.impacto < 0.8 ? '<i>80%</i>' : '') + '</td>';
 }
@@ -808,16 +813,17 @@ function filtrar(){
     return;
   }
   var q = $('fBusca').value.trim().toLowerCase(), ind = $('fIndica').value, li = $('fLista').value, ct = $('fCtrl').value, si = $('fSitua').value;
-  var fo = $('fForn').value, ck = $('fCobTipo').value, cMin = parseFloat($('fCobMin').value), cMax = parseFloat($('fCobMax').value);
+  var fo = $('fForn').value, ck = 'dl', fa = $('fAtivo').value, cMin = parseFloat($('fCobMin').value), cMax = parseFloat($('fCobMax').value);
   var temCob = !isNaN(cMin) || !isNaN(cMax);
   filtrados = prods.filter(function(p){
-    return (ind === 'todos' || (ind === 'comprar' ? (p.comprar || p.ajustado) : (!p.comprar && !p.ajustado))) && (!fo || p.cdfnr === fo) &&
+    return (fa === 'todos' || (fa === 'ativos' ? !p.inativo : p.inativo)) && (ind === 'todos' || (ind === 'comprar' ? (p.comprar || p.ajustado) : (!p.comprar && !p.ajustado))) && (!fo || p.cdfnr === fo) &&
       (!li || p.lista === +li) && (ct === '' || p.ctrl === +ct) && (!si || p.situa === si) &&
       (!temCob || (p[ck] !== null && (isNaN(cMin) || p[ck] >= cMin) && (isNaN(cMax) || p[ck] <= cMax))) &&
       (!q || String(p.cdpro).indexOf(q) >= 0 || String(p.descr).toLowerCase().indexOf(q) >= 0);
   });
-  var totalTela = filtrados.reduce(function(s, p){ return s + p.total; }, 0), acum = 0;
-  filtrados.slice().sort(function(a, b){ return b.total - a.total; }).forEach(function(p){
+  var totalTela = filtrados.reduce(function(s, p){ return s + (p.inativo ? 0 : p.total); }, 0), acum = 0;
+  filtrados.forEach(function(p){ p.impacto = 0; p.acum = null; });
+  filtrados.filter(function(p){ return !p.inativo; }).sort(function(a, b){ return b.total - a.total; }).forEach(function(p){
     p.impacto = totalTela ? p.total / totalTela : 0; acum += p.impacto; p.acum = p.total ? acum : null;
   });
   impactoMax = Math.max.apply(null, [0].concat(filtrados.map(function(p){ return p.impacto; })));
@@ -868,29 +874,28 @@ function tabela(){
   var linhas = filtrados.slice(0, limite).map(function(p){
     var cl = cicloDoItem(p.cdpro), cod;
     if (!PERM.ajusta) cod = p.cdpro;
-    else if (cl) cod = '<label class="sel" title="No ciclo ' + cl.id + ' (' + NOME_ST[cl.status] + '). Desmarque para tirar do ciclo."><input type="checkbox" data-nociclo="' + p.cdpro + '" checked aria-label="Tirar ' + esc(p.descr) + ' do ciclo ' + cl.id + '">' + p.cdpro + '<span class="nociclo">ciclo ' + cl.id + '</span></label>';
-    else cod = '<label class="sel"><input type="checkbox" data-sel="' + p.cdpro + '"' + (SEL.has(p.cdpro) ? ' checked' : '') + ' aria-label="Marcar ' + esc(p.descr) + '">' + p.cdpro + '</label>';
+    else cod = '<label class="sel" title="' + (p.inativo ? 'Inativado: fora do pedido. Marque para reativar.' : 'Ativo no pedido. Desmarque para inativar.') + '"><input type="checkbox" data-ativo="' + p.cdpro + '"' + (p.inativo ? '' : ' checked') + ' aria-label="' + (p.inativo ? 'Reativar ' : 'Inativar ') + esc(p.descr) + '">' + p.cdpro + (cl ? '<span class="nociclo" title="No ciclo ' + cl.id + ' (' + NOME_ST[cl.status] + ')">ciclo ' + cl.id + '</span>' : '') + '</label>';
     var qtd = !PERM.ajusta ? (p.qtdF ? '<b>' + fmtI.format(p.qtdF) + '</b> ' + esc(p.unida) : '–')
       : '<div class="qed"><button data-acao="-" aria-label="Baixar ' + fmtI.format(p.passo) + '" title="−' + fmtI.format(p.passo) + '">−</button><input data-acao="v" inputmode="numeric" value="' + p.qtdF + '" aria-label="Quantidade de ' + esc(p.descr) + '"><button data-acao="+" aria-label="Subir ' + fmtI.format(p.passo) + '" title="+' + fmtI.format(p.passo) + '">+</button></div>' +
         (p.ajustado ? '<div class="qsug">sug. ' + fmtI.format(p.qtd) + ' · <button data-acao="r">desfazer</button></div>' : '');
-    return '<tr data-cd="' + p.cdpro + '" class="' + (p.qtdF > 0 ? 'compra' : '') + (p.ajustado ? ' ajust' : '') + (p.lista <= 3 ? ' l' + p.lista : '') + '">' +
+    return '<tr data-cd="' + p.cdpro + '" class="' + (p.qtdF > 0 && !p.inativo ? 'compra' : '') + (p.ajustado ? ' ajust' : '') + (p.lista <= 3 ? ' l' + p.lista : '') + (p.inativo ? ' inativo' : '') + '">' +
       '<td>' + cod + '</td>' +
       '<td class="desc">' + esc(p.descr) + (p.ctrl ? '<span class="ctl" title="Produto controlado">controlado</span>' : '') + (p.situa !== 'A' ? ' <span class="chip">inativo</span>' : '') + '</td>' +
       '<td>' + importancia(p.lista) + '</td>' +
       '<td><span class="curvas">' + [p.cf, p.cfi, p.cfr].map(function(c){ return '<i class="c' + c + '">' + c + '</i>'; }).join('') + '</span></td>' +
       '<td class="r">' + fmtN.format(p.e1) + '</td><td class="r">' + fmtN.format(p.e2) + '</td>' +
       '<td class="r">' + fmtM(p.media * 30) + ' ' + esc(p.unida) + '</td>' +
-      '<td class="r">' + cob(p.dg, P.cobGeral) + '</td><td class="r">' + cob(p.d2, P.cobF2) + '</td><td class="r">' + cob(p.d1, p.lista <= 2 ? P.cobF2 : P.cobGeral) + '</td>' +
+      '<td class="r" title="' + (p.lista <= 2 ? 'Lista ' + p.lista + ': estoque F2 ÷ consumo por dia (limite ' + P.cobF2 + ' dias)' : 'Lista ' + p.lista + ': (estoque F1 × 60% + estoque F2) ÷ consumo por dia (limite ' + P.cobGeral + ' dias)') + '">' + cob(p.dl, p.lista <= 2 ? P.cobF2 : P.cobGeral) + ' <span class="mut" style="font-size:10.5px">' + (p.lista <= 2 ? 'F2' : 'F1+F2') + '</span></td>' +
       '<td class="r">' + qtd + '</td>' +
       '<td class="r">' + (p.prcomn ? fmtR.format(p.prcomn) : '<span class="chip warn">sem preço</span>') + '</td>' +
       '<td class="r">' + (p.total ? fmtR.format(p.total) : '–') + '</td>' +
       calor(p) +
       '<td title="' + esc(p.cdfnr ? 'CNPJ ' + cnpjF(p.cdfnr) : '') + '">' + esc(p.forn) + '</td></tr>';
   }).join('');
-  $('linhas').innerHTML = linhas || '<tr><td colspan="15" class="mut">Nenhum produto com esses filtros.</td></tr>';
-  var soma = filtrados.reduce(function(s, p){ return s + p.total; }, 0);
+  $('linhas').innerHTML = linhas || '<tr><td colspan="13" class="mut">Nenhum produto com esses filtros.</td></tr>';
+  var soma = filtrados.reduce(function(s, p){ return s + (p.inativo ? 0 : p.total); }, 0);
   var cMin = $('fCobMin').value, cMax = $('fCobMax').value;
-  var cobTxt = cMin || cMax ? ' · ' + ($('fCobTipo').value === 'd2' ? 'DiasConsumo (F2)' : 'DiasConsumo (F1+F2)') + ' ' + (cMin && cMax ? 'de ' + cMin + ' a ' + cMax : cMin ? 'a partir de ' + cMin : 'até ' + cMax) + ' dias (sem consumo fica de fora)' : '';
+  var cobTxt = cMin || cMax ? ' · DiasConsumo (regra da lista) ' + (cMin && cMax ? 'de ' + cMin + ' a ' + cMax : cMin ? 'a partir de ' + cMin : 'até ' + cMax) + ' dias (sem consumo fica de fora)' : '';
   $('conta').textContent = fmtI.format(filtrados.length) + ' produtos' + (PERM.valores ? ' · total ' + fmtR.format(soma) : '') + cobTxt + (filtrados.length > limite ? ' · mostrando ' + fmtI.format(limite) : '');
   $('mais').hidden = filtrados.length <= limite;
   botaoCiclo();
@@ -926,28 +931,24 @@ async function ajustar(cd, valor){
 }
 
 /* ---------------- ciclo: marcação na lista ---------------- */
-var marcaveis = function(){ return filtrados.filter(function(p){ return !cicloDoItem(p.cdpro); }); };
+// itens ativos da tela, com quantidade e ainda fora do ciclo: é o que o botão aplica
+var candidatos = function(){ return filtrados.filter(function(p){ return !p.inativo && p.qtdF > 0 && !cicloDoItem(p.cdpro); }); };
 function botaoCiclo(){
-  var b = $('aplicarCiclo'), n = SEL.size, c = ATIVO;
-  b.hidden = !PERM.ajusta;
-  b.textContent = c && c.status === 'aberto'
-    ? 'Incluir ' + fmtI.format(n) + (n === 1 ? ' item' : ' itens') + ' no ciclo ' + c.id + ' (aberto)'
-    : 'Aplicar ' + fmtI.format(n) + (n === 1 ? ' item' : ' itens') + ' ao ' + (c ? 'ciclo ' + c.id : 'próximo ciclo');
-  var m = marcaveis(), st = $('selTodos');
-  st.checked = m.length > 0 && m.every(function(p){ return SEL.has(p.cdpro); });
-  st.indeterminate = !st.checked && m.some(function(p){ return SEL.has(p.cdpro); });
+  $('aplicarCiclo').hidden = !PERM.ajusta;
+  var st = $('selTodos'), m = filtrados;
+  st.checked = m.length > 0 && m.every(function(p){ return !p.inativo; });
+  st.indeterminate = !st.checked && m.some(function(p){ return !p.inativo; });
   st.disabled = !m.length; st.hidden = !PERM.ajusta;
   atualizaBarra();
 }
 function atualizaBarra(){
   $('cicloBar').hidden = !PERM.ajusta;
   if (!PERM.ajusta) return;
-  var marc = 0, nm = 0;
-  SEL.forEach(function(cd){ var p = porCd[cd]; if (p) { marc += p.prcomn * p.qtdF; nm++; } });
+  var cand = candidatos(), nm = cand.length, marc = cand.reduce(function(s, p){ return s + p.prcomn * p.qtdF; }, 0);
   var noCiclo = ATIVO ? ATIVO.total : 0, nc = ATIVO ? ATIVO.n : 0;
   $('cbTotal').textContent = fmtR.format(noCiclo + marc);
   $('cbInfo').textContent = (ATIVO ? 'Ciclo ' + ATIVO.id + ' (' + NOME_ST[ATIVO.status] + '): ' + fmtI.format(nc) + (nc === 1 ? ' item ' : ' itens ') + fmtR.format(noCiclo) : 'Novo ciclo')
-    + (nm ? ' + ' + fmtI.format(nm) + (nm === 1 ? ' marcado ' : ' marcados ') + fmtR.format(marc) : ' · marque os itens na lista');
+    + (nm ? ' + ' + fmtI.format(nm) + (nm === 1 ? ' item ativo na tela ' : ' itens ativos na tela ') + fmtR.format(marc) : ' · nenhum item novo na tela');
   $('aplicarCiclo').textContent = nm ? 'Aplicar ' + fmtI.format(nm) + (nm === 1 ? ' item' : ' itens') + ' e seguir para revisão →' : 'Seguir para revisão →';
 }
 function passos(cur){
@@ -963,11 +964,12 @@ function desenhaPassos(){
 R.addEventListener('click', function(e){ var b = e.target.closest('[data-ir]'); if (b && R.contains(b)) abrir(b.dataset.ir); });
 $('aplicarCiclo').addEventListener('click', async function(){
   var b = $('aplicarCiclo');
-  if (!SEL.size) { abrir('revisar'); return; }
+  var cand = candidatos();
+  if (!cand.length) { abrir('revisar'); return; }
   b.disabled = true;
   try{
-    var r = await rpc('compras_ciclo_aplicar', {p_cdpros: Array.from(SEL)});
-    SEL.clear(); await recarregaAtivo();
+    var r = await rpc('compras_ciclo_aplicar', {p_cdpros: cand.map(function(p){ return p.cdpro; })});
+    await recarregaAtivo();
     $('rvMsg').textContent = fmtI.format(r.incluidos) + (r.incluidos === 1 ? ' item entrou' : ' itens entraram') + ' no ciclo ' + r.ciclo + (r.status === 'aberto' ? ' depois da abertura; os fornecedores recebem aviso por e-mail.' : '.');
     tabela(); abrir('revisar');
   }catch(e){ falha(e); }
@@ -981,10 +983,21 @@ async function retirar(cd){
   }catch(e){ falha(e); }
 }
 $('selTodos').addEventListener('click', function(e){ e.stopPropagation(); });
+async function marcarAtivo(lista, ativo){
+  if (!lista.length) return;
+  try{
+    await rpc('compras_inativar', {p_cdpros: lista.map(function(p){ return p.cdpro; }), p_inativo: !ativo});
+    lista.forEach(function(p){ p.inativo = !ativo; });
+    if (!ativo) for (var i = 0; i < lista.length; i++) { if (cicloDoItem(lista[i].cdpro)) await retirar(lista[i].cdpro); }
+    $('msgCopia').textContent = (lista.length === 1 ? lista[0].descr + (ativo ? ' reativado.' : ' inativado: saiu do pedido.') : fmtI.format(lista.length) + (ativo ? ' itens reativados.' : ' itens inativados.'))
+      + (ativo ? '' : ' Para reativar, use Itens: Inativados.');
+  }catch(e){ falha(e); }
+  filtrar(); tabela(); curvas();
+}
 $('selTodos').addEventListener('change', function(){
-  var m = marcaveis();
-  if ($('selTodos').checked) m.forEach(function(p){ SEL.add(p.cdpro); }); else m.forEach(function(p){ SEL.delete(p.cdpro); });
-  tabela();
+  var ativo = $('selTodos').checked, alvo = filtrados.filter(function(p){ return p.inativo === ativo; });
+  if (!ativo && alvo.length > 1 && !window.confirm('Inativar os ' + alvo.length + ' itens da tela? Eles saem do pedido até serem reativados.')) { botaoCiclo(); return; }
+  marcarAtivo(alvo, ativo);
 });
 
 /* ---------------- etapas 2 (revisar e incluir) e 3 (lançar) ---------------- */
@@ -1578,7 +1591,7 @@ function aplicarPerfil(){
 
 /* ---------------- filtros, ordenação, edição ---------------- */
 $('fOrdem').addEventListener('change', function(){ var v = $('fOrdem').value; ord = {k: v, dir: v === 'total' ? -1 : 1}; filtrar(); tabela(); });
-['fBusca','fIndica','fLista','fCtrl','fSitua','fCobTipo','fCobMin','fCobMax','fForn'].forEach(function(id){ $(id).addEventListener('input', function(){ limite = 200; filtrar(); tabela(); }); });
+['fBusca','fAtivo','fIndica','fLista','fCtrl','fSitua','fCobMin','fCobMax','fForn'].forEach(function(id){ $(id).addEventListener('input', function(){ limite = 200; filtrar(); tabela(); }); });
 R.querySelectorAll('#tbl th').forEach(function(th){ th.addEventListener('click', function(){
   var k = th.dataset.k; ord = {k:k, dir: ord.k === k ? -ord.dir : (k === 'descr' || k === 'cdpro' || k === 'lista' ? 1 : -1)};
   filtrar(); tabela();
@@ -1597,10 +1610,8 @@ $('linhas').addEventListener('click', function(e){
   ajustar(cd, a === '+' ? Math.floor(q / s) * s + s : Math.max(0, Math.ceil(q / s) * s - s));
 });
 $('linhas').addEventListener('change', function(e){
-  var s = e.target.closest('input[data-sel]');
-  if (s) { if (s.checked) SEL.add(+s.dataset.sel); else SEL.delete(+s.dataset.sel); botaoCiclo(); return; }
-  var r = e.target.closest('input[data-nociclo]');
-  if (r && !r.checked) { retirar(r.dataset.nociclo).then(tabela); return; }
+  var at = e.target.closest('input[data-ativo]');
+  if (at) { var pp = porCd[+at.dataset.ativo]; if (pp) marcarAtivo([pp], at.checked); return; }
   var i = e.target.closest('input[data-acao="v"]'); if (!i) return;
   var v = lerNum(i.value), cd = +i.closest('tr').dataset.cd;
   if (isNaN(v)) { i.value = porCd[cd].qtdF; return; }
@@ -1632,7 +1643,7 @@ $('copiar').addEventListener('click', async function(){
     ['Código', function(p){ return p.cdpro; }, 'b'], ['Descrição', function(p){ return p.descr; }, 'b'], ['Unidade', function(p){ return p.unida; }, 'b'],
     ['Lista', function(p){ return p.lista; }, 'i'], ['Curva fin.', function(p){ return p.cf; }, 'c'], ['Curva fís.', function(p){ return p.cfi; }, 'c'], ['Curva freq.', function(p){ return p.cfr; }, 'c'],
     ['Estoque F1', function(p){ return n(p.e1); }, 'i'], ['Estoque F2', function(p){ return n(p.e2); }, 'i'], ['Consumo30D', function(p){ return n(p.media * 30); }, 'i'],
-    ['DiasConsumo (F1+F2)', function(p){ return n(p.dg); }, 'd'], ['DiasConsumo (F2)', function(p){ return n(p.d2); }, 'd'], ['DiasConsumo (F1)', function(p){ return n(p.d1); }, 'd'],
+    ['DiasConsumo (regra da lista)', function(p){ return n(p.dl); }, 'i'], ['Base do DiasConsumo', function(p){ return p.base; }, 'i'], ['Situação na lista', function(p){ return p.inativo ? 'inativado' : 'ativo'; }, 'b'],
     ['Qtd sugerida', function(p){ return p.qtd; }, 'i'], ['Qtd pedido', function(p){ return p.qtdF; }, 'b'],
     ['Preço compra', function(p){ return n(p.prcomn); }, 'v'], ['Total', function(p){ return n(p.total); }, 'v'], ['Impacto no pedido (%)', function(p){ return p.total ? n(p.impacto * 100) : ''; }, 'v'],
     ['Último fornecedor', function(p){ return p.forn; }, 'f'], ['CNPJ do fornecedor', function(p){ return cnpjF(p.cdfnr); }, 'f']
@@ -1657,7 +1668,7 @@ $('btnMaisFiltros').addEventListener('click', function(){
   contaFiltrosExtras(); medir();
 });
 try{ if (localStorage.getItem('compras.maisfiltros') === '1') $('maisFiltros').hidden = false; }catch(e){}
-['fCtrl', 'fSitua', 'fForn', 'fCobMin', 'fCobMax', 'fCobTipo'].forEach(function(id){ $(id).addEventListener('input', contaFiltrosExtras); });
+['fCtrl', 'fSitua', 'fForn'].forEach(function(id){ $(id).addEventListener('input', contaFiltrosExtras); });
 $('atalhos').addEventListener('click', function(){ setTimeout(contaFiltrosExtras, 0); });
 contaFiltrosExtras();
 

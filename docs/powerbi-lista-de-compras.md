@@ -183,3 +183,22 @@ A pedido do Ricardo, a decisão de compra das listas 1, 2 e 3 passou a considera
 
 DiasConsumo (F1) = estoque F1 ÷ consumo por dia. A quantidade sugerida não muda (vem do consumo).
 Nos dados de 30/11, o pedido passou de 324 para 435 itens (152 entraram e 41 saíram, todos nas listas 1 a 3).
+
+
+## Mudança de 11/12/2026: regra fixa por lista e itens inativados
+
+Substitui a mudança de 30/11/2026 (migração `20261211120000_compras_regra_lista_inativos.sql`):
+
+| Lista | DiasConsumo usado na decisão | Limite |
+|---|---|---|
+| 1 e 2 | estoque F2 ÷ consumo por dia | 30 dias |
+| 3, 4 e 5 | (estoque F1 × 60% + estoque F2) ÷ consumo por dia | 45 dias (lista 5 só com consumo) |
+
+Diferença para o Power BI: sem a condição extra dos controlados nas listas 1 e 2.
+O filtro de dias do portal deixou de ser escolha (F1+F2 / F2 / F1) e usa sempre a regra da lista do item.
+Nos dados de 11/12 o pedido passou de 494 para 369 itens.
+
+**Itens inativados**: na tela 1 · Produtos a caixa do código é de exclusão. Todo item vem ativo; desmarcar
+inativa o produto (tabela `compras_pedido_inativo`, histórico em `compras_pedido_inativo_hist`), que sai do
+pedido, dos totais e do subtotal para todos até ser reativado. O botão do subtotal aplica ao ciclo os itens
+ativos da tela.
