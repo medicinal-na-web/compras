@@ -318,6 +318,10 @@
 #cmproot .inicio .dica{display:inline-flex; gap:8px; align-items:center; margin-top:34px; padding:9px 16px; border-radius:999px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.28); font-size:14px}
 #cmproot .inicio .ola{margin-top:14px; font-size:13px; opacity:.75}
 @media (prefers-color-scheme: dark){#cmproot .inicio{background:radial-gradient(1200px 600px at 15% 10%, rgba(255,255,255,.08), transparent 60%), radial-gradient(900px 500px at 90% 95%, rgba(15,127,122,.4), transparent 65%), linear-gradient(135deg,#0b2233 0%,#123e5c 50%,#1a5579 100%)}}
+#cmproot .tbl tr.manual td{background:var(--soft)}
+#cmproot .chip.man{background:var(--brand); color:#fff; border-color:var(--brand)}
+#cmproot .tbl th[data-k]:not([aria-sort="ascending"]):not([aria-sort="descending"])::after,#cmproot .tbl.ordenavel th:not([aria-sort="ascending"]):not([aria-sort="descending"]):not(:has(input))::after{content:" ⇅"; opacity:.35; font-weight:400}
+#cmproot .tbl.ordenavel th{cursor:pointer}
 </style>
 <style id="cmpCols"></style>
 
@@ -462,7 +466,7 @@
     </tr></thead><tbody id="linhasForn"></tbody></table></div>
     <div class="tw" id="twMain"><table class="tbl" id="tbl"><thead><tr>
       <th data-k="cdpro">Cód.</th>
-      <th data-k="descr">Descrição</th>
+      <th data-k="descr" title="Clique para ordenar em ordem alfabética (de novo inverte)">Descrição</th>
       <th data-k="lista" title="Importância: Lista 1 (5 barras, essencial) até Lista 5 (1 barra). Linhas das listas 1, 2 e 3 em amarelo, do mais forte ao mais fraco.">Lista</th>
       <th data-k="nota" title="Financeiro · Físico · Frequência (90 dias)">Curvas<br>(F-Fi-Fr)</th>
       <th data-k="e1" class="r">Estoque<br>F1</th>
@@ -471,7 +475,7 @@
       <th data-k="dl" class="r" title="Dias que o estoque aguenta pela regra da lista: listas 1 e 2 = estoque F2 ÷ consumo por dia; listas 3 a 5 = (estoque F1 × 60% + estoque F2) ÷ consumo por dia">DiasConsumo<br>(regra da lista)</th>
       <th data-k="qtdF" class="r" title="Sugestão do cálculo. Ajuste com − e + ou digitando.">Quantidade</th>
       <th data-k="prcomn" class="r">Preço<br>compra</th>
-      <th data-k="total" class="r" aria-sort="descending">Total</th>
+      <th data-k="total" class="r" aria-sort="descending" title="Padrão: maior valor primeiro. Clique para inverter">Total</th>
       <th data-k="impacto" class="r" title="Participação do item no valor dos itens na tela">Impacto<br>no pedido</th>
       <th class="flag" title="Marcado = inativo (fora do ciclo). Desmarcado = no ciclo."><label class="sel"><input type="checkbox" id="selTodos" title="Marcar = inativar todos os itens da tela; desmarcar = reativar" aria-label="Inativar ou reativar todos os itens da tela">Tirar</label></th>
       <th data-k="forn" title="Fornecedor do lote de entrada mais recente (FC03140), com o nome do cadastro de fornecedores (FC02000)">Último<br>fornecedor</th>
@@ -1012,7 +1016,23 @@ function tabela(){
     $('mais').hidden = filtrados.length <= limite; $('desfazer').hidden = true;
     return;
   }
-  var linhas = filtrados.slice(0, limite).map(function(p){
+  var man = PERM.ajusta ? manuais() : [], manCd = {};
+  man.forEach(function(i){ manCd[i.cdpro] = true; });
+  var linhasMan = man.map(function(i){
+    var p = porCd[i.cdpro], t = totItem(i);
+    return '<tr class="manual compra" data-man="' + i.cdpro + '">' +
+      '<td>' + (i.avulso || i.cdpro < 0 ? '<span class="chip">sem código</span>' : i.cdpro) + '</td>' +
+      '<td class="desc">' + esc(i.descr) + ' <span class="chip man" title="Incluído à mão no ciclo ' + ATIVO.id + '">incluído à mão</span></td>' +
+      '<td>' + (p ? importancia(p.lista) : '') + '</td><td></td>' +
+      '<td class="r">' + (p ? fmtN.format(p.e1) : '–') + '</td><td class="r">' + (p ? fmtN.format(p.e2) : '–') + '</td>' +
+      '<td class="r">' + (p ? fmtM(p.media * 30) + ' ' + esc(p.unida) : '–') + '</td><td class="r">' + (p ? cob(p.dl, diasTela().mx) : '–') + '</td>' +
+      '<td class="r"><b>' + fmtN.format(+i.quantidade) + '</b> ' + esc(i.unida || '') + '</td>' +
+      '<td class="r">' + (+i.prcomn ? fmtR.format(i.prcomn) : '<span class="chip warn">sem preço</span>') + '</td>' +
+      '<td class="r">' + (t ? fmtR.format(t) : '–') + '</td><td></td>' +
+      '<td class="flag"><button class="sec mini" data-tirar="' + i.cdpro + '" title="Tirar do ciclo">tirar</button></td>' +
+      '<td class="forn">' + esc(p ? p.forn : '') + '</td></tr>';
+  }).join('');
+  var linhas = linhasMan + filtrados.filter(function(p){ return !manCd[p.cdpro]; }).slice(0, limite).map(function(p){
     var cl = cicloDoItem(p.cdpro), cod;
     cod = p.cdpro;
     var flag = !PERM.ajusta ? '' : '<label class="sel" title="' + (p.inativo ? 'Inativo: fora do ciclo. Desmarque para reativar.' : 'No ciclo. Marque para inativar.') + '"><input type="checkbox" data-inat="' + p.cdpro + '"' + (p.inativo ? ' checked' : '') + ' aria-label="' + (p.inativo ? 'Reativar ' : 'Inativar ') + esc(p.descr) + '"></label>';
@@ -1208,6 +1228,10 @@ $('avIncluir').addEventListener('click', async function(){
   $('avIncluir').disabled = true;
   try{ var r = await rpc('compras_ciclo_avulso', {p_descr: d, p_unida: u, p_quantidade: q}); $('avDescr').value = $('avUnid').value = $('avQtd').value = ''; await depoisDeMudar('Item não cadastrado incluído no ciclo ' + r.ciclo + (r.status === 'aberto' ? '; os fornecedores com acesso recebem aviso.' : '.')); }
   catch(e){ falha(e); } finally{ $('avIncluir').disabled = false; }
+});
+$('linhas').addEventListener('click', async function(e){
+  var b = e.target.closest('button[data-tirar]'); if (!b) return;
+  b.disabled = true; await retirar(b.dataset.tirar); await depoisDeMudar('');
 });
 $('linhasRv').addEventListener('click', async function(e){
   var v = e.target.closest('button[data-qvolta]');
@@ -1956,6 +1980,44 @@ contaFiltrosExtras();
 var hdr = R.querySelector('header.top');
 function medir(){ R.style.setProperty('--hdr', hdr.offsetHeight + 'px'); }
 try{ new ResizeObserver(medir).observe(hdr); }catch(e){ window.addEventListener('resize', medir); }
+
+/* ordenação por cabeçalho em todas as tabelas (a lista principal #tbl tem a sua) */
+(function(){
+  var num = function(t){
+    var m = String(t).replace(/\s/g, '').match(/-?[\d.]*\d(,\d+)?/); if (!m) return null;
+    var v = parseFloat(m[0].replace(/\./g, '').replace(',', '.')); return isNaN(v) ? null : v;
+  };
+  var valor = function(td){ if (!td) return ''; var i = td.querySelector('input:not([type=checkbox]):not([type=radio])'); return (i ? i.value : td.innerText).trim(); };
+  function aplica(tb){
+    var st = tb._ord; if (!st) return;
+    var rows = [].slice.call(tb.rows).filter(function(r){ return !r.querySelector('td[colspan]'); });
+    if (rows.length < 2) return;
+    var vals = rows.map(function(r){ return valor(r.cells[st.c]); });
+    var numerica = vals.filter(function(v){ return v && v !== '–'; }).every(function(v){ return num(v) !== null && /^[R$\s\d.,%x×-]+/.test(v); });
+    if (!st.d) st.d = numerica ? -1 : 1;
+    var pares = rows.map(function(r, i){ return {r: r, v: vals[i], n: numerica ? num(vals[i]) : null, i: i}; });
+    pares.sort(function(a, b){
+      if (numerica) { var x = a.n == null ? -Infinity : a.n, y = b.n == null ? -Infinity : b.n; return (x - y) * st.d || a.i - b.i; }
+      return a.v.localeCompare(b.v, 'pt-BR', {numeric: true}) * st.d || a.i - b.i;
+    });
+    if (pares.some(function(p, i){ return p.r !== rows[i]; })) { pares.forEach(function(p){ tb.appendChild(p.r); }); if (tb._obs) tb._obs.takeRecords(); }
+    var th = tb.closest('table').tHead; if (th) [].forEach.call(th.rows[0].cells, function(c, i){ c.setAttribute('aria-sort', i === st.c ? (st.d > 0 ? 'ascending' : 'descending') : 'none'); });
+  }
+  R.querySelectorAll('table.tbl').forEach(function(t){
+    if (t.id === 'tbl' || !t.tHead || !t.tBodies[0]) return;
+    var tb = t.tBodies[0];
+    t.classList.add('ordenavel');
+    [].forEach.call(t.tHead.rows[0].cells, function(th, c){
+      if (th.querySelector('input')) return;
+      th.title = (th.title ? th.title + ' · ' : '') + 'Clique para ordenar';
+      th.addEventListener('click', function(){
+        var d = tb._ord && tb._ord.c === c && tb._ord.d ? -tb._ord.d : 0;
+        tb._ord = {c: c, d: d}; aplica(tb);
+      });
+    });
+    tb._obs = new MutationObserver(function(){ if (tb._ord) aplica(tb); }); tb._obs.observe(tb, {childList: true});
+  });
+})();
 
 /* retomada da sessão */
 (async function(){
