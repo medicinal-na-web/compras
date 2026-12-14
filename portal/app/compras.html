@@ -769,8 +769,8 @@ var PERM = PERFIS.admin;
 var NOME_ST = {montagem:'em montagem', aberto:'aberto para cotação', travado:'travado'};
 var NOME_PAPEL = {admin:'administrador', comprador:'comprador', producao:'produção', fornecedor:'fornecedor', parceira:'farmácia parceira'};
 var LISTA_REGRA = function(l){
-  return l <= 2 ? 'DiasConsumo (F2) ≤ ' + P.cobF2 + ' (controlado: e F1×60%+F2 < ' + P.cobGeral + ')' : l === 3 ? 'DiasConsumo (F1×60%+F2) ≤ ' + P.cobGeral
-       : l === 5 ? 'Teve consumo e DiasConsumo (F1×60%+F2) ≤ ' + P.cobGeral : 'DiasConsumo (F1×60%+F2) ≤ ' + P.cobGeral;
+  var m = $('fCobMax').value || '∞';
+  return l <= 2 ? 'DiasConsumo (F2) ≤ ' + m + ' (controlado: e F1×60%+F2 < ' + m + ')' : l === 5 ? 'Teve consumo e DiasConsumo (F1×60%+F2) ≤ ' + m : 'DiasConsumo (F1×60%+F2) ≤ ' + m;
 };
 
 var fmtN = new Intl.NumberFormat('pt-BR', {maximumFractionDigits:2});
@@ -819,6 +819,22 @@ async function carregaTudo(){
 }
 $('cmpAtualizar').addEventListener('click', carregaTudo);
 
+/* Dias de consumo: decide quais itens entram, em todas as listas (L1–2 pela F2, L3–5 por F1×60%+F2) */
+function diasTela(){
+  var mn = parseFloat($('fCobMin').value), mx = parseFloat($('fCobMax').value);
+  return {mn: isNaN(mn) ? 0 : mn, mx: isNaN(mx) ? Infinity : mx};
+}
+function regraDias(){
+  var d = diasTela();
+  prods.forEach(function(p){
+    var dg = p.dg == null ? 0 : p.dg;
+    p.comprar = p.dl != null && p.dl >= d.mn && p.dl <= d.mx && (p.lista !== 5 || p.f90 !== 0) && (p.lista > 2 || !p.ctrl || dg < d.mx);
+    p.qtd = p.comprar ? (p.qtdSrv || p.qs || 0) : 0;
+    if (!p.ajustado) p.qtdF = p.qtd;
+    p.total = p.prcomn * p.qtdF;
+    if (p.qtd) p.passo = passoDe(p.qtd);
+  });
+}
 function montaLista(d){
   var cols = d.colunas;
   ATUALIZADO = d.atualizado_em;
@@ -830,10 +846,12 @@ function montaLista(d){
     p.inativo = !!p.inativo; p.dl = p.lista <= 2 ? p.d2 : p.dg; p.base = p.lista <= 2 ? 'F2' : 'F1×60%+F2';
     p.nf = NOTA[p.cf]; p.nfi = NOTA[p.cfi]; p.nq = NOTA[p.cfr]; p.nota = p.nf + p.nfi + p.nq;
     p.forn = p.forn || (p.cdfnr ? cnpjF(p.cdfnr) : '–');
+    p.qtdSrv = p.qtd; p.qs = p.qs == null ? 0 : Number(p.qs);
     p.passo = passoDe(p.qtd || p.qtdF || EMB.find(function(x){ return x >= p.media * 30; }) || 1);
     p.total = p.prcomn * p.qtdF;
     porCd[p.cdpro] = p;
   });
+  regraDias();
   var atual = $('fForn').value, n = {};
   prods.forEach(function(p){ if (p.cdfnr && p.qtdF > 0) n[p.cdfnr] = (n[p.cdfnr] || 0) + 1; });
   var lista = Object.keys(n).sort(function(a, b){ return nomeForn(a).localeCompare(nomeForn(b)); });
@@ -915,11 +933,9 @@ function filtrar(){
   }
   var q = $('fBusca').value.trim().toLowerCase(), ind = $('fIndica').value, li = $('fLista').value, ct = $('fCtrl').value, si = $('fSitua').value;
   var fo = $('fForn').value, ck = 'dl', fa = $('fAtivo').value, cMin = parseFloat($('fCobMin').value), cMax = parseFloat($('fCobMax').value);
-  var temCob = !isNaN(cMin) || !isNaN(cMax);
   filtrados = prods.filter(function(p){
     return (fa === 'todos' || (fa === 'ativos' ? !p.inativo : p.inativo)) && (ind === 'todos' || (ind === 'comprar' ? (p.comprar || p.ajustado) : (!p.comprar && !p.ajustado))) && (!fo || p.cdfnr === fo) &&
       (!li || p.lista === +li) && (ct === '' || p.ctrl === +ct) && (!si || p.situa === si) &&
-      (!temCob || (p[ck] !== null && (isNaN(cMin) || p[ck] >= cMin) && (isNaN(cMax) || p[ck] <= cMax))) &&
       (!q || String(p.cdpro).indexOf(q) >= 0 || String(p.descr).toLowerCase().indexOf(q) >= 0);
   });
   var totalTela = filtrados.reduce(function(s, p){ return s + (p.inativo ? 0 : p.total); }, 0), acum = 0;
@@ -986,7 +1002,7 @@ function tabela(){
       '<td><span class="curvas">' + [p.cf, p.cfi, p.cfr].map(function(c){ return '<i class="c' + c + '">' + c + '</i>'; }).join('') + '</span></td>' +
       '<td class="r">' + fmtN.format(p.e1) + '</td><td class="r">' + fmtN.format(p.e2) + '</td>' +
       '<td class="r">' + fmtM(p.media * 30) + ' ' + esc(p.unida) + '</td>' +
-      '<td class="r" title="' + (p.lista <= 2 ? 'Lista ' + p.lista + ': estoque F2 ÷ consumo por dia (limite ' + P.cobF2 + ' dias)' : 'Lista ' + p.lista + ': (estoque F1 × 60% + estoque F2) ÷ consumo por dia (limite ' + P.cobGeral + ' dias)') + '">' + cob(p.dl, p.lista <= 2 ? P.cobF2 : P.cobGeral) + ' <span class="mut" style="font-size:10.5px">' + (p.lista <= 2 ? 'F2' : 'F1+F2') + '</span></td>' +
+      '<td class="r" title="' + (p.lista <= 2 ? 'Lista ' + p.lista + ': estoque F2 ÷ consumo por dia' : 'Lista ' + p.lista + ': (estoque F1 × 60% + estoque F2) ÷ consumo por dia') + ' (filtro da tela: ' + $('fCobMin').value + ' a ' + ($('fCobMax').value || '∞') + ' dias)">' + cob(p.dl, diasTela().mx) + ' <span class="mut" style="font-size:10.5px">' + (p.lista <= 2 ? 'F2' : 'F1+F2') + '</span></td>' +
       '<td class="r">' + qtd + '</td>' +
       '<td class="r">' + (p.prcomn ? fmtR.format(p.prcomn) : '<span class="chip warn">sem preço</span>') + '</td>' +
       '<td class="r">' + (p.total ? fmtR.format(p.total) : '–') + '</td>' +
@@ -1833,7 +1849,8 @@ function aplicarPerfil(){
 
 /* ---------------- filtros, ordenação, edição ---------------- */
 $('fOrdem').addEventListener('change', function(){ var v = $('fOrdem').value; ord = {k: v, dir: v === 'total' ? -1 : 1}; filtrar(); tabela(); });
-['fBusca','fAtivo','fIndica','fLista','fCtrl','fSitua','fCobMin','fCobMax','fForn'].forEach(function(id){ $(id).addEventListener('input', function(){ limite = 200; filtrar(); tabela(); }); });
+['fBusca','fAtivo','fIndica','fLista','fCtrl','fSitua','fForn'].forEach(function(id){ $(id).addEventListener('input', function(){ limite = 200; filtrar(); tabela(); }); });
+['fCobMin','fCobMax'].forEach(function(id){ $(id).addEventListener('input', function(){ limite = 200; regraDias(); filtrar(); tabela(); curvas(); }); });
 R.querySelectorAll('#tbl th').forEach(function(th){ th.addEventListener('click', function(){
   var k = th.dataset.k; if (!k) return; ord = {k:k, dir: ord.k === k ? -ord.dir : (k === 'descr' || k === 'cdpro' || k === 'lista' ? 1 : -1)};
   filtrar(); tabela();
