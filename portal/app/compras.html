@@ -304,6 +304,20 @@
 #cmproot .ng-pedido.fechado{border-color:var(--ok); background:var(--okbg); color:var(--ink)}
 #cmproot .ng-pedido.fechado b{color:var(--ok)}
 #cmproot .ng-pedido button.ok{background:var(--ok); color:#fff; border-color:var(--ok); white-space:nowrap}
+
+/* tela inicial (wallpaper) */
+#cmproot .brand{cursor:pointer}
+#cmproot.em-inicio .topin.k{display:none}
+#cmproot .inicio{position:relative; overflow:hidden; border-radius:var(--radius); min-height:calc(100vh - 80px); display:flex; align-items:center; justify-content:center; text-align:center; padding:48px 24px;
+  color:#fff; background:radial-gradient(1200px 600px at 15% 10%, rgba(255,255,255,.14), transparent 60%), radial-gradient(900px 500px at 90% 95%, rgba(15,127,122,.55), transparent 65%), linear-gradient(135deg,#123e5c 0%,#1f5f8b 45%,#2a78ad 100%)}
+#cmproot .inicio::before{content:""; position:absolute; inset:0; background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px); background-size:44px 44px; mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%); -webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
+#cmproot .inicio .in{position:relative; max-width:820px}
+#cmproot .inicio .kick{letter-spacing:.32em; text-transform:uppercase; font-size:14px; font-weight:600; opacity:.85}
+#cmproot .inicio h1{font-size:clamp(38px,6vw,76px); line-height:1.05; font-weight:800; letter-spacing:-.02em; margin:14px 0 12px; text-wrap:balance}
+#cmproot .inicio .sub{font-size:clamp(15px,1.6vw,19px); opacity:.88; text-wrap:pretty}
+#cmproot .inicio .dica{display:inline-flex; gap:8px; align-items:center; margin-top:34px; padding:9px 16px; border-radius:999px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.28); font-size:14px}
+#cmproot .inicio .ola{margin-top:14px; font-size:13px; opacity:.75}
+@media (prefers-color-scheme: dark){#cmproot .inicio{background:radial-gradient(1200px 600px at 15% 10%, rgba(255,255,255,.08), transparent 60%), radial-gradient(900px 500px at 90% 95%, rgba(15,127,122,.4), transparent 65%), linear-gradient(135deg,#0b2233 0%,#123e5c 50%,#1a5579 100%)}}
 </style>
 <style id="cmpCols"></style>
 
@@ -365,6 +379,16 @@
 
 <main class="wrap">
   <p class="msg e" id="errApp" role="alert" hidden></p>
+
+  <section id="sec-inicio" class="inicio" hidden>
+    <div class="in">
+      <div class="kick">Medicinal</div>
+      <h1>Portal de Compras</h1>
+      <p class="sub">Ciclos de cotação, negociação com fornecedores e ofertas entre farmácias em um só lugar.</p>
+      <div class="dica">↑ Escolha uma rotina no menu acima</div>
+      <div class="ola" id="inicioOla"></div>
+    </div>
+  </section>
 
   <section id="sec-lista" class="card">
     <div class="topo-lista">
@@ -1814,13 +1838,16 @@ $('salvarParam').addEventListener('click', async function(){
 
 /* ---------------- abas e perfil ---------------- */
 R.querySelectorAll('nav.tabs button').forEach(function(b){ b.addEventListener('click', function(){ abrir(b.dataset.tab); }); });
+R.querySelector('header.top .brand').addEventListener('click', function(){ abrir('inicio'); });
+R.querySelector('header.top .brand').title = 'Início';
 function abrir(t){
-  if (PERM.abas.indexOf(t) < 0) t = PERM.abas[0];
+  if (t === 'inicio' && PERM.abas.length < 2) t = PERM.abas[0];
+  if (t !== 'inicio' && PERM.abas.indexOf(t) < 0) t = PERM.abas[0];
+  R.classList.toggle('em-inicio', t === 'inicio');
   if (t !== 'ofertas' && VER) { VER = null; try{ $('ofVerSel').value = ''; aplicaVisualizacao(); }catch(e){} }
   R.querySelectorAll('nav.tabs button').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.tab === t); });
-  ['lista','lancar','negoc','curvas','pedido','ofertas','param','regras','fornec','acessos'].forEach(function(s){ $('sec-' + s).hidden = s !== t; });
+  ['inicio','lista','lancar','negoc','curvas','pedido','ofertas','param','regras','fornec','acessos'].forEach(function(s){ $('sec-' + s).hidden = s !== t; });
   R.classList.toggle('app', t === 'lista');
-  try{ localStorage.setItem('compras.aba', t); }catch(e){}
   if (!ME) return;
   if (t === 'fornec') cadastro();
   if (t === 'lancar' || (t === 'lista' && PERM.ajusta)) ciclo();
@@ -1843,8 +1870,8 @@ function aplicarPerfil(){
   $('fornNomeTopo').textContent = PERM.forn ? (ME.fornecedor || cnpjF(ME.cnpj)) : '';
   R.querySelector('nav.tabs button[data-tab="lista"]').textContent = PERM.ajusta ? '1 · Produtos' : (PERM.forn ? 'Cotação' : 'Lista de compras');
   mostrarParam();
-  var aba = 'lista'; try{ aba = localStorage.getItem('compras.aba') || 'lista'; }catch(e){}
-  abrir(aba);
+  $('inicioOla').textContent = 'Conectado como ' + ME.email;
+  abrir('inicio');
 }
 
 /* ---------------- filtros, ordenação, edição ---------------- */
