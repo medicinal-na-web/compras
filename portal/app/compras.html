@@ -324,9 +324,9 @@
 #cmproot .tbl th[data-k]:not([aria-sort="ascending"]):not([aria-sort="descending"])::after,#cmproot .tbl.ordenavel th:not([aria-sort="ascending"]):not([aria-sort="descending"]):not(:has(input))::after{content:" ⇅"; opacity:.35; font-weight:400}
 #cmproot .tbl.ordenavel th{cursor:pointer}
 #cmproot tr.tirado td{color:var(--mut)} #cmproot tr.tirado td.desc,#cmproot .ng-cots tr.tirado td:nth-child(3){text-decoration:line-through; text-decoration-color:var(--err)}
-#cmproot .ng-cots tr.tirado td .chip{text-decoration:none}
+#cmproot .ng-cots tr.tirado td .chip{text-decoration:none} #cmproot .ng-cots tr.tirado td{opacity:.5} #cmproot .ng-cots tr.tirado td.flag{opacity:1}
+#cmproot .ng-cots .flag{text-align:center} #cmproot .ng-cots td.flag input{width:16px; height:16px; cursor:pointer; accent-color:var(--err)}
 #cmproot .ng-acoes{width:1%} #cmproot .ng-acoes button{display:block; width:100%; margin:2px 0; font-size:11px; padding:3px 7px; white-space:nowrap}
-#cmproot button.tirar{color:var(--err); border-color:color-mix(in srgb, var(--err) 40%, var(--line))}
 #cmproot .cot input.valid{width:128px}
 </style>
 <style id="cmpCols"></style>
@@ -1442,10 +1442,10 @@ function desenhaNegociacao(){
       + '<td class="r">' + (dif == null ? '–' : '<span class="' + (dif <= 0 ? 'eco-pos' : 'eco-neg') + '">' + (dif > 0 ? '+' : '') + fmtP.format(dif) + '</span>') + '</td>'
       + '<td class="flag"><label class="sel" title="' + (i.pedido_fechado ? 'Item de pedido já fechado: reabra o pedido para tirar.' : i.tirado_todos ? 'Tirado para todos: nenhum fornecedor fecha este item. Desmarque para voltar.' : 'Marque para tirar para todos: nenhum fornecedor que cotou poderá fechar este item.') + '"><input type="checkbox" data-ngflag="' + i.cdpro + '"' + (i.tirado_todos ? ' checked' : '') + (i.pedido_fechado ? ' disabled' : '') + ' aria-label="Tirar para todos: ' + esc(i.descr) + '"></label></td>'
       + '<td class="ng-acoes">' + (nc && !i.tirado_todos ? '<button class="ng-mais" data-ngmais="' + i.cdpro + '" title="Ver as cotações, escolher outro fornecedor ou tirar um fornecedor">' + (aberto ? '− fechar' : '+ ' + nc + (nc === 1 ? ' cotação' : ' cotações')) + '</button>' : '') + '</td></tr>';
-    if (aberto && i.cotacoes.length && !i.tirado_todos) linha += '<tr class="ng-det"><td colspan="13"><table class="ng-cots"><tr><th></th><th>#</th><th>Fornecedor</th><th>Preço</th><th>Qtd. mínima</th><th>Validade do lote</th><th>Total</th><th>Lances</th><th>Atualizado</th><th></th></tr>'
+    if (aberto && i.cotacoes.length && !i.tirado_todos) linha += '<tr class="ng-det"><td colspan="13"><table class="ng-cots"><tr><th></th><th>#</th><th>Fornecedor</th><th>Preço</th><th>Qtd. mínima</th><th>Validade do lote</th><th>Total</th><th>Lances</th><th>Atualizado</th><th class="flag" title="Marcado = item tirado para este fornecedor: não pode ser comprado dele neste ciclo. Desmarque para voltar.">Tirar</th></tr>'
       + i.cotacoes.map(function(k){ var sel = e && e.cnpj === k.cnpj, bloq = k.tirado || i.tirado_todos, acima = k.qtd_min && +k.qtd_min > +i.quantidade;
-          return '<tr class="v' + (k.pos || 'x') + (sel ? ' esc' : '') + (bloq ? ' tirado' : '') + '"><td><label class="sel" style="margin:0"><input type="radio" name="ng' + i.cdpro + '" data-ngesc="' + i.cdpro + '" value="' + k.cnpj + '"' + (sel ? ' checked' : '') + (i.pedido_fechado || bloq ? ' disabled' : '') + '> ' + (sel ? 'escolhido' : 'escolher') + '</label></td><td>' + (k.pos ? k.pos + 'º' : '–') + '</td><td>' + esc(k.fornecedor) + (k.tirado ? ' <span class="chip err">tirado</span>' : '') + '</td><td>' + fmtR.format(k.preco) + '</td><td>' + (k.qtd_min ? fmtI.format(k.qtd_min) + ' ' + esc(i.unida || '') : '–') + '</td><td>' + (k.validade ? fmtDia(k.validade) : acima ? '<span class="chip warn">falta</span>' : '–') + '</td><td>' + fmtR.format(k.total) + '</td><td>' + k.lances + (k.reduziu ? ' (reduziu)' : '') + '</td><td>' + fmtD(k.atualizado_em) + '</td>'
-            + '<td>' + (i.pedido_fechado || i.tirado_todos ? '' : k.tirado ? '<button class="sec mini" data-ngtirar="' + i.cdpro + '" data-cnpj="' + k.cnpj + '" data-volta="1">voltar</button>' : '<button class="sec mini tirar" data-ngtirar="' + i.cdpro + '" data-cnpj="' + k.cnpj + '" title="Tirar para este fornecedor: este item não pode ser comprado dele neste ciclo">Tirar para este fornecedor</button>') + '</td></tr>'; }).join('')
+          return '<tr class="v' + (k.pos || 'x') + (sel ? ' esc' : '') + (bloq ? ' tirado' : '') + '"><td><label class="sel" style="margin:0"><input type="radio" name="ng' + i.cdpro + '" data-ngesc="' + i.cdpro + '" value="' + k.cnpj + '"' + (sel ? ' checked' : '') + (i.pedido_fechado || bloq ? ' disabled' : '') + '> ' + (sel ? 'escolhido' : 'escolher') + '</label></td><td>' + (k.pos ? k.pos + 'º' : '–') + '</td><td>' + esc(k.fornecedor) + '</td><td>' + fmtR.format(k.preco) + '</td><td>' + (k.qtd_min ? fmtI.format(k.qtd_min) + ' ' + esc(i.unida || '') : '–') + '</td><td>' + (k.validade ? fmtDia(k.validade) : acima ? '<span class="chip warn">falta</span>' : '–') + '</td><td>' + fmtR.format(k.total) + '</td><td>' + k.lances + (k.reduziu ? ' (reduziu)' : '') + '</td><td>' + fmtD(k.atualizado_em) + '</td>'
+            + '<td class="flag"><label class="sel" title="' + (i.pedido_fechado ? 'Item de pedido já fechado: reabra o pedido para tirar.' : k.tirado ? 'Tirado para este fornecedor. Desmarque para voltar.' : 'Marque para tirar para este fornecedor: o item não pode ser comprado dele neste ciclo.') + '"><input type="checkbox" data-ngflag="' + i.cdpro + '" data-cnpj="' + k.cnpj + '"' + (k.tirado ? ' checked' : '') + (i.pedido_fechado ? ' disabled' : '') + ' aria-label="Tirar ' + esc(i.descr) + ' para ' + esc(k.fornecedor) + '"></label></td></tr>'; }).join('')
       + '</table>' + (i.pedido_fechado ? '<div class="qsug">Item de pedido já fechado: reabra o pedido do fornecedor para trocar.</div>' : '') + (i.escolha_manual && !i.pedido_fechado ? '<button class="rev" data-ngvolta="' + i.cdpro + '" style="margin-top:4px">voltar ao menor preço</button>' : '') + '</td></tr>';
     return linha;
   }).join('') || '<tr><td colspan="13" class="mut">' + (its.length ? 'Nenhum item com esse filtro.' : 'Ciclo sem itens.') + '</td></tr>';
@@ -1494,20 +1494,12 @@ async function ngEscolher(cd, cnpj){
 $('linhasNg').addEventListener('change', async function(e){
   var r = e.target.closest('input[data-ngesc]'); if (r) { ngEscolher(+r.dataset.ngesc, r.value); return; }
   var f = e.target.closest('input[data-ngflag]'); if (!f) return;
-  var tirar = f.checked, it = NG.itens.filter(function(i){ return i.cdpro === +f.dataset.ngflag; })[0];
+  var tirar = f.checked, cn = f.dataset.cnpj || null, it = NG.itens.filter(function(i){ return i.cdpro === +f.dataset.ngflag; })[0];
+  var fo = cn && it ? (it.cotacoes.filter(function(k){ return k.cnpj === cn; })[0] || {}).fornecedor : '';
   f.disabled = true;
-  try{ await rpc('compras_negociacao_tirar', {p_ciclo: NG.ciclo.id, p_cdpro: +f.dataset.ngflag, p_cnpj: null, p_tirar: tirar}); await negociacao();
-    $('ngMsg').textContent = (it ? it.descr : 'Item') + (tirar ? ' tirado para todos: nenhum fornecedor fecha este item.' : ' voltou para a negociação.'); }
+  try{ await rpc('compras_negociacao_tirar', {p_ciclo: NG.ciclo.id, p_cdpro: +f.dataset.ngflag, p_cnpj: cn, p_tirar: tirar}); await negociacao();
+    $('ngMsg').textContent = (it ? it.descr : 'Item') + (cn ? (tirar ? ' tirado para ' + fo + ': não pode ser comprado dele neste ciclo.' : ' voltou para ' + fo + '.') : (tirar ? ' tirado para todos: nenhum fornecedor fecha este item.' : ' voltou para a negociação.')); }
   catch(er){ falha(er); f.checked = !tirar; f.disabled = false; }
-});
-$('linhasNg').addEventListener('click', async function(e){
-  var b = e.target.closest('button[data-ngtirar]'); if (!b) return;
-  var volta = !!b.dataset.volta, todos = !b.dataset.cnpj;
-  if (!volta && b.dataset.conf !== '1') { b.dataset.conf = '1'; b.textContent = 'Confirmar: ' + (todos ? 'tirar para todos' : 'tirar este fornecedor'); setTimeout(function(){ if (b.isConnected && b.dataset.conf === '1') { b.dataset.conf = ''; b.textContent = todos ? 'Tirar para todos' : 'Tirar para este fornecedor'; } }, 5000); return; }
-  b.disabled = true;
-  try{ await rpc('compras_negociacao_tirar', {p_ciclo: NG.ciclo.id, p_cdpro: +b.dataset.ngtirar, p_cnpj: b.dataset.cnpj || null, p_tirar: !volta}); await negociacao();
-    $('ngMsg').textContent = volta ? 'Voltou para a negociação.' : todos ? 'Item tirado para todos os fornecedores.' : 'Item tirado para este fornecedor.'; }
-  catch(er){ falha(er); b.disabled = false; }
 });
 $('ngFechar').addEventListener('click', async function(){
   if (!NG || !NG.ciclo) return;
