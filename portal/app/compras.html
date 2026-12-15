@@ -340,6 +340,7 @@
     <label for="cmpEmail">E-mail</label>
     <input id="cmpEmail" type="email" autocomplete="email" inputmode="email" placeholder="voce@empresa.com.br">
     <button id="cmpSend">Enviar código</button>
+    <button class="sec mini" id="cmpTenho" style="width:auto; margin:8px 0 0">Já tenho um código</button>
   </div>
   <div id="cmpStep2" class="hidden">
     <p class="mut" style="font-size:14px">Código enviado para <b id="cmpEcho"></b>. Confira também o spam.</p>
@@ -785,6 +786,13 @@ async function verificaCodigo(){
 }
 $('cmpSend').addEventListener('click', function(){ enviaCodigo(false); });
 $('cmpResend').addEventListener('click', function(){ enviaCodigo(true); });
+$('cmpTenho').addEventListener('click', function(){
+  var email = ($('cmpEmail').value || '').trim().toLowerCase(); erroLogin('');
+  if(!email || email.indexOf('@') < 1){ erroLogin('Informe o e-mail e depois clique em "Já tenho um código".'); return; }
+  $('cmpEcho').textContent = email;
+  $('cmpStep1').classList.add('hidden'); $('cmpStep2').classList.remove('hidden');
+  $('cmpCode').value = ''; $('cmpCode').focus();
+});
 $('cmpVerify').addEventListener('click', verificaCodigo);
 $('cmpOutro').addEventListener('click', function(){ telaLogin(); erroLogin(''); $('cmpEmail').focus(); });
 $('cmpEmail').addEventListener('keydown', function(e){ if(e.key === 'Enter') enviaCodigo(false); });
