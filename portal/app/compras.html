@@ -328,6 +328,15 @@
 #cmproot .ng-cots .flag{text-align:center} #cmproot .ng-cots td.flag input{width:16px; height:16px; cursor:pointer; accent-color:var(--err)}
 #cmproot .ng-acoes{width:1%} #cmproot .ng-acoes button{display:block; width:100%; margin:2px 0; font-size:11px; padding:3px 7px; white-space:nowrap}
 #cmproot .cot input.valid{width:128px}
+#cmproot .cot input.p-rasc{border:2px solid #16a34a; background:#f0fdf4; color:#14532d}
+#cmproot .cot input.p-trav{border:2px solid #dc2626; background:#fef2f2; color:#7f1d1d}
+#cmproot .tag-rasc,#cmproot .tag-trav{display:inline-block; font-size:11px; font-weight:700; padding:1px 8px; border-radius:999px; margin-top:3px; white-space:nowrap}
+#cmproot .tag-rasc{background:#dcfce7; color:#166534} #cmproot .tag-trav{background:#fee2e2; color:#991b1b}
+#cmproot button.conf1{border-color:#16a34a; color:#15803d; font-weight:700; margin-left:4px}
+#cmproot button.conf-todos{background:#15803d; color:#fff; border:0; font-weight:700; padding:7px 14px; border-radius:8px; width:auto; margin:0}
+#cmproot .leg-cot{font-size:12px; color:var(--mut); display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap}
+#cmproot .leg-cot i{display:inline-block; width:12px; height:12px; border-radius:3px} #cmproot .leg-cot .lv{background:#f0fdf4; border:2px solid #16a34a} #cmproot .leg-cot .lr{background:#fef2f2; border:2px solid #dc2626; margin-left:8px}
+@media (prefers-color-scheme: dark){ #cmproot .cot input.p-rasc{background:#052e16; color:#bbf7d0} #cmproot .cot input.p-trav{background:#450a0a; color:#fecaca} }
 </style>
 <style id="cmpCols"></style>
 
@@ -420,8 +429,10 @@
     <div class="aviso" id="avisoForn" hidden>
       <span><b>Cotação</b> da Medicinal · <span id="fornNomeTopo"></span></span>
       <label class="sel" title="Marque para ver só os itens cujo último lote veio de você"><input type="checkbox" id="fornEscopo"> Só os itens que você costuma fornecer <span class="mut" id="fornHabN"></span></label>
-      <span class="mut">Informe o preço por unidade e a quantidade mínima de venda. Depois do primeiro preço, só é possível reduzir.</span>
+      <span class="mut">Informe o preço por unidade e a quantidade mínima de venda. Você pode corrigir o preço por 15 minutos; depois de confirmado, só é possível reduzir.</span>
       <span class="prazo" id="fornPrazo" hidden></span>
+      <button id="fornConfirmar" class="conf-todos" hidden title="Trava os preços em verde: depois só é possível reduzir. O resultado (quem ganha) aparece em seguida.">✓ Confirmar preços</button>
+      <span class="leg-cot" id="fornLegenda"><i class="lv"></i>verde: pode corrigir (15 min ou até confirmar) <i class="lr"></i>vermelho: travado, só reduzir</span>
     </div>
     <div class="filtros base">
       <div><label for="fBusca">Buscar (código ou descrição)</label><input id="fBusca" placeholder="ex.: 10928, pullulan"></div>
@@ -1010,28 +1021,35 @@ var cob = function(v, lim){ return v === null ? '<span class="chip">sem consumo<
 var STATUS_COT = {
   aguarda: '<span class="chip">aguardando seu preço</span>',
   ganha: '<span class="chip ok">você tem o menor preço</span>',
-  perde: '<span class="chip err">existe um preço menor</span>',
+  perde: '<span class="chip warn">existe um preço menor</span>',
+  rascunho: '<span class="chip" title="O resultado aparece depois que você confirma o preço (ou após 15 minutos).">confirme para ver</span>',
   cego: '<span class="chip" title="Depois que você reduz o preço, o resultado só aparece no fechamento da cotação.">lance enviado · resultado no fechamento</span>'
 };
+var hhmm = function(t){ return t ? new Date(t).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) : ''; };
+var minFalta = function(t){ var m = Math.max(0, Math.ceil((new Date(t) - Date.now()) / 60000)); return m + ' min'; };
 function linhasFornecedor(){
   return filtrados.slice(0, limite).map(function(i){
-    var un = esc(i.unida), minAcima = i.qtd_min && +i.qtd_min > +i.quantidade;
+    var un = esc(i.unida), minAcima = i.qtd_min && +i.qtd_min > +i.quantidade, rasc = i.status === 'rascunho';
     return '<tr data-cd="' + i.cdpro + '" data-ciclo="' + (i.ciclo || '') + '"' + (i.fechada ? ' data-fechada="1"' : '') + '>' +
       '<td class="desc">' + esc(i.descr) + (COT_CICLOS.length > 1 ? ' <span class="chip" title="Prazo: ' + (i.fecha_em ? new Date(i.fecha_em).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '') + '">ciclo ' + i.ciclo + '</span>' : '') + (i.fechada ? ' <span class="chip err">cotação fechada</span>' : '') + (i.habitual ? ' <span class="chip" title="Último lote deste item veio de você">habitual</span>' : '') + (i.novo ? ' <span class="chip warn">novo na cotação</span>' : '') + '</td>' +
       '<td class="r"><b>' + fmtI.format(i.quantidade) + '</b> ' + un + '</td>' +
       '<td class="r"><div class="cot"><input class="min" data-c="min" inputmode="decimal" value="' + (i.qtd_min != null ? String(i.qtd_min).replace('.', ',') : '') + '" placeholder="–" aria-label="Quantidade mínima de ' + esc(i.descr) + '"> ' + un + '</div>' +
-        (minAcima ? '<div class="qsug">acima do pedido: o total usa a mínima</div><div class="cot" style="margin-top:3px"><label class="qsug" style="margin:0">Validade do lote</label> <input class="valid" type="date" min="2000-01-01" max="2099-12-31" data-c="val" value="' + (i.validade || '') + '" aria-label="Validade do lote de ' + esc(i.descr) + '"></div>' + (i.validade ? '' : '<div><span class="chip err">informe a validade do lote</span></div>') : '') + '</td>' +
+        (minAcima ? '<div class="qsug">acima do pedido: o total usa a mínima</div><div class="cot" style="margin-top:3px"><label class="qsug" style="margin:0">Validade do lote</label> <input class="valid" type="date" min="2000-01-01" max="2099-12-31" data-c="val" value="' + (i.validade || '') + '" aria-label="Validade do lote de ' + esc(i.descr) + '"></div>' + (i.validade ? '' : '<div><span class="chip warn">informe a validade do lote</span></div>') : '') + '</td>' +
       '<td class="r"><div class="cot">' + (i.preco != null ? '<button class="sec" data-c="-5" title="Reduzir 5%">−5%</button><button class="sec" data-c="-10" title="Reduzir 10%">−10%</button>' : '') +
-        '<input data-c="preco" inputmode="decimal" value="' + (i.preco != null ? String(i.preco).replace('.', ',') : '') + '" placeholder="R$ / ' + un + '" aria-label="Preço por ' + un + ' de ' + esc(i.descr) + '"></div>' +
+        '<input data-c="preco" class="' + (i.preco == null ? '' : rasc ? 'p-rasc' : 'p-trav') + '" inputmode="decimal" value="' + (i.preco != null ? String(i.preco).replace('.', ',') : '') + '" placeholder="R$ / ' + un + '" aria-label="Preço por ' + un + ' de ' + esc(i.descr) + '"></div>' +
+        (i.preco == null || i.fechada ? '' : rasc ? '<div><span class="tag-rasc" title="Você pode aumentar ou reduzir até confirmar ou até este horário">✎ corrigível até ' + hhmm(i.rascunho_ate) + ' · ' + minFalta(i.rascunho_ate) + '</span></div>'
+          : '<div><span class="tag-trav" title="Preço confirmado: daqui em diante só é possível reduzir">🔒 travado · só reduzir</span></div>') +
         (i.lances > 1 ? '<div class="qsug">' + i.lances + ' lances</div>' : '') + '</td>' +
       '<td class="r">' + (i.preco != null ? fmtR.format(+i.total || 0) : '–') + '</td>' +
-      '<td>' + (STATUS_COT[i.status] || '') + '</td></tr>';
+      '<td>' + (STATUS_COT[i.status] || '') + (rasc && !i.fechada ? ' <button class="sec mini conf1" data-confirmar="' + i.cdpro + '" title="Trava o preço (depois só é possível reduzir) e mostra quem ganha">✓ confirmar</button>' : '') + '</td></tr>';
   }).join('') || '<tr><td colspan="6" class="mut">' + (COT_CICLO ? 'Nenhum item da cotação aberta com este filtro. Desmarque "Só os itens que você costuma fornecer".' : 'Nenhuma cotação aberta no momento. Você recebe um e-mail quando abrir a próxima.') + '</td></tr>';
 }
 function tabela(){
   kpis();
   if (PERM.forn) {
     $('linhasForn').innerHTML = linhasFornecedor();
+    var nr = COTS.filter(function(i){ return i.status === 'rascunho' && !i.fechada; }).length, bc = $('fornConfirmar');
+    bc.hidden = !nr; if (bc.dataset.conf !== '1') bc.textContent = '✓ Confirmar preços (' + nr + ')';
     R.querySelectorAll('#linhasForn tr[data-fechada] input, #linhasForn tr[data-fechada] button').forEach(function(x){ x.disabled = true; });
     $('conta').textContent = fmtI.format(filtrados.length) + ' itens' + (filtrados.length > limite ? ' · mostrando ' + fmtI.format(limite) : '');
     $('mais').hidden = filtrados.length <= limite; $('desfazer').hidden = true;
@@ -1351,6 +1369,7 @@ async function cotar(cd, preco, min, ciclo, validade){
   try{
     var r = await rpc('compras_cotar', {p_cdpro: cd, p_preco: preco, p_qtd_min: min, p_ciclo: ciclo || null, p_validade: validade || null});
     await carregaCotacao(); filtrar(); tabela();
+    if (r && r.rascunho && preco != null) { $('msgCopia').textContent = 'Preço em rascunho: pode corrigir até ' + hhmm(r.rascunho_ate) + '. Confirme para travar e ver quem ganha.'; }
     if (r && r.falta_validade) { $('msgCopia').textContent = 'Quantidade mínima acima do pedido: informe a validade do lote desse item.'; $('msgCopia').classList.add('e'); }
   }catch(e){
     $('msgCopia').textContent = e.message; $('msgCopia').classList.add('e');
@@ -1380,6 +1399,26 @@ $('linhasForn').addEventListener('click', function(e){
 });
 $('linhasForn').addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target.matches('input[data-c]')) e.target.blur(); });
 $('fornEscopo').addEventListener('change', function(){ limite = 200; filtrar(); tabela(); });
+async function confirmarPrecos(cd){
+  $('msgCopia').textContent = ''; $('msgCopia').classList.remove('e');
+  try{ var r = await rpc('compras_cotacao_confirmar', {p_cdpro: cd || null}); await carregaCotacao(); filtrar(); tabela();
+    $('msgCopia').textContent = (r && r.confirmados === 1 ? '1 preço confirmado' : (r ? r.confirmados : 0) + ' preços confirmados') + ': agora só é possível reduzir.'; }
+  catch(e){ $('msgCopia').textContent = e.message; $('msgCopia').classList.add('e'); }
+}
+$('linhasForn').addEventListener('click', function(e){ var b = e.target.closest('button[data-confirmar]'); if (b) { b.disabled = true; confirmarPrecos(+b.dataset.confirmar); } });
+$('fornConfirmar').addEventListener('click', function(){
+  var b = $('fornConfirmar');
+  if (b.dataset.conf !== '1') { b.dataset.conf = '1'; b.textContent = 'Confirmar? Depois só é possível reduzir'; setTimeout(function(){ if (b.dataset.conf === '1') { b.dataset.conf = ''; tabela(); } }, 6000); return; }
+  b.dataset.conf = ''; b.disabled = true; confirmarPrecos(null).then(function(){ b.disabled = false; });
+});
+/* rascunhos: atualiza a contagem e trava sozinho ao fim dos 15 min (sem atrapalhar quem está digitando) */
+setInterval(function(){
+  if (!PERM || !PERM.forn || !COTS.some(function(i){ return i.status === 'rascunho'; })) return;
+  var ativo = document.activeElement; if (ativo && $('linhasForn').contains(ativo) && ativo.tagName === 'INPUT') return;
+  if (COTS.some(function(i){ return i.status === 'rascunho' && i.rascunho_ate && new Date(i.rascunho_ate) <= Date.now(); }))
+    carregaCotacao().then(function(){ filtrar(); tabela(); }).catch(function(){});
+  else tabela();
+}, 30000);
 
 
 
@@ -1451,7 +1490,7 @@ function desenhaNegociacao(){
       + '<td class="ng-acoes">' + (nc && !i.tirado_todos ? '<button class="ng-mais" data-ngmais="' + i.cdpro + '" title="Ver as cotações, escolher outro fornecedor ou tirar um fornecedor">' + (aberto ? '− fechar' : '+ ' + nc + (nc === 1 ? ' cotação' : ' cotações')) + '</button>' : '') + '</td></tr>';
     if (aberto && i.cotacoes.length && !i.tirado_todos) linha += '<tr class="ng-det"><td colspan="13"><table class="ng-cots"><tr><th></th><th>#</th><th>Fornecedor</th><th>Preço</th><th>Qtd. mínima</th><th>Validade do lote</th><th>Total</th><th>Lances</th><th>Atualizado</th><th class="flag" title="Marcado = item tirado para este fornecedor: não pode ser comprado dele neste ciclo. Desmarque para voltar.">Tirar</th></tr>'
       + i.cotacoes.map(function(k){ var sel = e && e.cnpj === k.cnpj, bloq = k.tirado || i.tirado_todos, acima = k.qtd_min && +k.qtd_min > +i.quantidade;
-          return '<tr class="v' + (k.pos || 'x') + (sel ? ' esc' : '') + (bloq ? ' tirado' : '') + '"><td><label class="sel" style="margin:0"><input type="radio" name="ng' + i.cdpro + '" data-ngesc="' + i.cdpro + '" value="' + k.cnpj + '"' + (sel ? ' checked' : '') + (i.pedido_fechado || bloq ? ' disabled' : '') + '> ' + (sel ? 'escolhido' : 'escolher') + '</label></td><td>' + (k.pos ? k.pos + 'º' : '–') + '</td><td>' + esc(k.fornecedor) + '</td><td>' + fmtR.format(k.preco) + '</td><td>' + (k.qtd_min ? fmtI.format(k.qtd_min) + ' ' + esc(i.unida || '') : '–') + '</td><td>' + (k.validade ? fmtDia(k.validade) : acima ? '<span class="chip warn">falta</span>' : '–') + '</td><td>' + fmtR.format(k.total) + '</td><td>' + k.lances + (k.reduziu ? ' (reduziu)' : '') + '</td><td>' + fmtD(k.atualizado_em) + '</td>'
+          return '<tr class="v' + (k.pos || 'x') + (sel ? ' esc' : '') + (bloq ? ' tirado' : '') + '"><td><label class="sel" style="margin:0"><input type="radio" name="ng' + i.cdpro + '" data-ngesc="' + i.cdpro + '" value="' + k.cnpj + '"' + (sel ? ' checked' : '') + (i.pedido_fechado || bloq ? ' disabled' : '') + '> ' + (sel ? 'escolhido' : 'escolher') + '</label></td><td>' + (k.pos ? k.pos + 'º' : '–') + '</td><td>' + esc(k.fornecedor) + (k.rascunho ? ' <span class="chip" title="O fornecedor ainda pode corrigir este preço (até confirmar ou por 15 minutos)">rascunho</span>' : '') + '</td><td>' + fmtR.format(k.preco) + '</td><td>' + (k.qtd_min ? fmtI.format(k.qtd_min) + ' ' + esc(i.unida || '') : '–') + '</td><td>' + (k.validade ? fmtDia(k.validade) : acima ? '<span class="chip warn">falta</span>' : '–') + '</td><td>' + fmtR.format(k.total) + '</td><td>' + k.lances + (k.reduziu ? ' (reduziu)' : '') + '</td><td>' + fmtD(k.atualizado_em) + '</td>'
             + '<td class="flag"><label class="sel" title="' + (i.pedido_fechado ? 'Item de pedido já fechado: reabra o pedido para tirar.' : k.tirado ? 'Tirado para este fornecedor. Desmarque para voltar.' : 'Marque para tirar para este fornecedor: o item não pode ser comprado dele neste ciclo.') + '"><input type="checkbox" data-ngflag="' + i.cdpro + '" data-cnpj="' + k.cnpj + '"' + (k.tirado ? ' checked' : '') + (i.pedido_fechado ? ' disabled' : '') + ' aria-label="Tirar ' + esc(i.descr) + ' para ' + esc(k.fornecedor) + '"></label></td></tr>'; }).join('')
       + '</table>' + (i.pedido_fechado ? '<div class="qsug">Item de pedido já fechado: reabra o pedido do fornecedor para trocar.</div>' : '') + (i.escolha_manual && !i.pedido_fechado ? '<button class="rev" data-ngvolta="' + i.cdpro + '" style="margin-top:4px">voltar ao menor preço</button>' : '') + '</td></tr>';
     return linha;
@@ -1481,6 +1520,7 @@ async function painel(){
     ['Economia', (eco >= 0 ? '' : '−') + fmtR.format(Math.abs(eco)) + (totRef ? ' (' + fmtP.format(eco / totRef) + ')' : '')],
     ['Escolhas fora do menor preço', fmtI.format(nMan)], ['Sem cotação', fmtI.format(sem.length)], ['Listas 1 e 2 sem cotação', fmtI.format(sem12.length)]]
     .concat(tirados ? [['Tirados para todos', fmtI.format(tirados)]] : [])
+    .concat((function(){ var n = 0; NG.itens.forEach(function(i){ (i.cotacoes || []).forEach(function(k){ if (k.rascunho) n++; }); }); return n ? [['Preços em rascunho', fmtI.format(n)]] : []; })())
     .map(function(k){ return '<div class="kpi"><small>' + k[0] + '</small><b>' + k[1] + '</b></div>'; }).join('');
   sem12.sort(function(a, b){ return a.lista - b.lista || (+b.preco_ref * +b.quantidade) - (+a.preco_ref * +a.quantidade) || chaveNome(a.descr).localeCompare(chaveNome(b.descr), 'pt-BR'); });
   var vSem = sem12.reduce(function(s, i){ return s + (+i.preco_ref || 0) * (+i.quantidade || 0); }, 0);
