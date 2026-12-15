@@ -1020,7 +1020,7 @@ function linhasFornecedor(){
       '<td class="desc">' + esc(i.descr) + (COT_CICLOS.length > 1 ? ' <span class="chip" title="Prazo: ' + (i.fecha_em ? new Date(i.fecha_em).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '') + '">ciclo ' + i.ciclo + '</span>' : '') + (i.fechada ? ' <span class="chip err">cotação fechada</span>' : '') + (i.habitual ? ' <span class="chip" title="Último lote deste item veio de você">habitual</span>' : '') + (i.novo ? ' <span class="chip warn">novo na cotação</span>' : '') + '</td>' +
       '<td class="r"><b>' + fmtI.format(i.quantidade) + '</b> ' + un + '</td>' +
       '<td class="r"><div class="cot"><input class="min" data-c="min" inputmode="decimal" value="' + (i.qtd_min != null ? String(i.qtd_min).replace('.', ',') : '') + '" placeholder="–" aria-label="Quantidade mínima de ' + esc(i.descr) + '"> ' + un + '</div>' +
-        (minAcima ? '<div class="qsug">acima do pedido: o total usa a mínima</div><div class="cot" style="margin-top:3px"><label class="qsug" style="margin:0">Validade do lote</label> <input class="valid" type="date" data-c="val" value="' + (i.validade || '') + '" aria-label="Validade do lote de ' + esc(i.descr) + '"></div>' + (i.validade ? '' : '<div><span class="chip err">informe a validade do lote</span></div>') : '') + '</td>' +
+        (minAcima ? '<div class="qsug">acima do pedido: o total usa a mínima</div><div class="cot" style="margin-top:3px"><label class="qsug" style="margin:0">Validade do lote</label> <input class="valid" type="date" min="2000-01-01" max="2099-12-31" data-c="val" value="' + (i.validade || '') + '" aria-label="Validade do lote de ' + esc(i.descr) + '"></div>' + (i.validade ? '' : '<div><span class="chip err">informe a validade do lote</span></div>') : '') + '</td>' +
       '<td class="r"><div class="cot">' + (i.preco != null ? '<button class="sec" data-c="-5" title="Reduzir 5%">−5%</button><button class="sec" data-c="-10" title="Reduzir 10%">−10%</button>' : '') +
         '<input data-c="preco" inputmode="decimal" value="' + (i.preco != null ? String(i.preco).replace('.', ',') : '') + '" placeholder="R$ / ' + un + '" aria-label="Preço por ' + un + ' de ' + esc(i.descr) + '"></div>' +
         (i.lances > 1 ? '<div class="qsug">' + i.lances + ' lances</div>' : '') + '</td>' +
@@ -1360,7 +1360,13 @@ async function cotar(cd, preco, min, ciclo, validade){
 $('linhasForn').addEventListener('change', function(e){
   var i = e.target.closest('input[data-c]'); if (!i) return;
   var tr = i.closest('tr'), cd = +tr.dataset.cd, ci = +tr.dataset.ciclo || null, v = lerNum(i.value);
-  if (i.dataset.c === 'val') { if (i.value) cotar(cd, null, null, ci, i.value); return; }
+  if (i.dataset.c === 'val') {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(i.value || ''), hoje = new Date().toISOString().slice(0, 10);
+    if (!m || +m[1] < 2000 || +m[1] > 2099) return;                       /* ano ainda sendo digitado */
+    if (i.value <= hoje) { $('msgCopia').textContent = 'A validade do lote precisa ser uma data futura.'; $('msgCopia').classList.add('e'); return; }
+    if (i.dataset.enviado === i.value) return;
+    i.dataset.enviado = i.value; cotar(cd, null, null, ci, i.value); return;
+  }
   if (i.dataset.c === 'min') { cotar(cd, null, isNaN(v) || v <= 0 ? 0 : v, ci); return; }
   if (isNaN(v)) { tabela(); return; }
   if (!(v > 0)) { $('msgCopia').textContent = 'Informe um preço maior que zero.'; tabela(); return; }
