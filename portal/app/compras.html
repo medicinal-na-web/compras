@@ -429,7 +429,7 @@
     <div class="aviso" id="avisoForn" hidden>
       <span><b>Cotação</b> da Medicinal · <span id="fornNomeTopo"></span></span>
       <label class="sel" title="Marque para ver só os itens cujo último lote veio de você"><input type="checkbox" id="fornEscopo"> Só os itens que você costuma fornecer <span class="mut" id="fornHabN"></span></label>
-      <span class="mut">Informe o preço por unidade e a quantidade mínima de venda. Você pode corrigir o preço por 15 minutos; depois de confirmado, só é possível reduzir.</span>
+      <span class="mut">Informe o preço por unidade e a quantidade mínima de venda. Você pode corrigir o preço por 15 minutos; depois de confirmado, só é possível reduzir, no mínimo 5% de cada vez.</span>
       <span class="prazo" id="fornPrazo" hidden></span>
       <button id="fornConfirmar" class="conf-todos" hidden title="Trava os preços em verde: depois só é possível reduzir. O resultado (quem ganha) aparece em seguida.">✓ Confirmar preços</button>
       <span class="leg-cot" id="fornLegenda"><i class="lv"></i>verde: pode corrigir (15 min ou até confirmar) <i class="lr"></i>vermelho: travado, só reduzir</span>
@@ -481,7 +481,7 @@
     </div>
     <div class="tw" id="twForn"><table class="tbl" id="tblForn"><thead><tr>
       <th>Descrição</th><th class="r">Quantidade</th><th class="r" title="Menor quantidade que você vende deste item">Qtd. mínima</th>
-      <th class="r">Preço por unidade</th><th class="r">Total</th><th title="Quem tem a menor cotação. Some depois que você reduz o preço.">Quem ganha</th>
+      <th class="r">Preço por unidade</th><th class="r">Total</th><th title="Quem tem a menor cotação (aparece depois que você confirma o preço).">Quem ganha</th>
     </tr></thead><tbody id="linhasForn"></tbody></table></div>
     <div class="tw" id="twMain"><table class="tbl" id="tbl"><thead><tr>
       <th data-k="cdpro">Cód.</th>
@@ -703,7 +703,7 @@
         <li><b>Ciclo de compras</b> (duas etapas): na <b>1 · Produtos</b>, todo item sem marcação na caixa do código entra no ciclo; marcar inativa o item (fica apagado na tela, fora do ciclo, e só some com o filtro Itens: Ativos). Produtos do cadastro fora da tela e itens não cadastrados entram pelo botão "+ Incluir produto". "Gerar ciclo" monta o ciclo em montagem com o que está na tela. Na <b>2 · Lançar</b>, informe a data e a hora de fechamento e lance: os fornecedores com acesso recebem o convite. Pode haver vários ciclos abertos ao mesmo tempo; só um fica em montagem.</li>
         <li><b>Negociação</b>: escolha o ciclo e veja, por item, o menor preço e quem o deu. O "+" mostra as outras cotações; dá para escolher outro fornecedor. O pedido por fornecedor segue as escolhas. "Fechar ciclo" encerra a cotação e congela as quantidades.</li>
         <li><b>Pedido por fornecedor</b>: escolhido o fornecedor, o valor e a base (consumo médio de 90 ou 180 dias), entram os itens com lote desse fornecedor nos últimos 3 anos. O valor vai primeiro para os itens com menos dias de estoque e sobe todos até o mesmo número de dias; itens já acima disso ficam de fora. Quantidade = consumo por dia × dias que faltam, arredondada pelos passos do − / +.</li>
-        <li><b>Cotação do fornecedor</b>: ele informa o preço por unidade e a quantidade mínima. Depois do primeiro preço, só pode reduzir (−5%, −10% ou um valor menor digitado). Enquanto não reduz, vê se tem o menor preço; depois da redução, o resultado fica oculto. Total = preço × a maior entre a quantidade pedida e a mínima.</li>
+        <li><b>Cotação do fornecedor</b>: ele informa o preço por unidade e a quantidade mínima. O primeiro preço fica em rascunho (verde) por 15 minutos ou até ele confirmar: pode subir ou descer, não mostra quem ganha e não conta para os outros fornecedores. Depois de confirmado (vermelho), só pode reduzir, no mínimo 5% de cada vez (−5%, −10% ou um valor menor digitado), e continua vendo se tem o menor preço. Total = preço × a maior entre a quantidade pedida e a mínima.</li>
       </ol>
       <p class="mut">Consumo = fórmulas manipuladas (FC12110) + ordens de produção (FC18100). Estoque = soma do estoque atual dos lotes (FC03140) nas filiais 1 e 2. Fornecedor do item = lote de entrada mais recente (FC03140), com o nome do cadastro FC02000.</p>
     </div>
@@ -945,7 +945,7 @@ function kpis(){
       ['Cotados', fmtI.format(cot.length), 'de ' + fmtI.format(c.length)],
       ['Valor cotado', fmtR.format(cot.reduce(function(s, i){ return s + (+i.total || 0); }, 0)), ''],
       ['Com menor preço', fmtI.format(cot.filter(function(i){ return i.status === 'ganha'; }).length), 'que você ainda vê'],
-      ['Lances às cegas', fmtI.format(cot.filter(function(i){ return i.status === 'cego'; }).length), 'resultado no fechamento']
+      ['Reduções feitas', fmtI.format(cot.filter(function(i){ return i.lances > 1; }).length), 'mínimo de 5% cada']
     ];
   } else {
     var cc = filtrados.filter(function(p){ return p.qtdF > 0 && !p.inativo; });
@@ -1038,7 +1038,7 @@ function linhasFornecedor(){
       '<td class="r"><div class="cot">' + (i.preco != null ? '<button class="sec" data-c="-5" title="Reduzir 5%">−5%</button><button class="sec" data-c="-10" title="Reduzir 10%">−10%</button>' : '') +
         '<input data-c="preco" class="' + (i.preco == null ? '' : rasc ? 'p-rasc' : 'p-trav') + '" inputmode="decimal" value="' + (i.preco != null ? String(i.preco).replace('.', ',') : '') + '" placeholder="R$ / ' + un + '" aria-label="Preço por ' + un + ' de ' + esc(i.descr) + '"></div>' +
         (i.preco == null || i.fechada ? '' : rasc ? '<div><span class="tag-rasc" title="Você pode aumentar ou reduzir até confirmar ou até este horário">✎ corrigível até ' + hhmm(i.rascunho_ate) + ' · ' + minFalta(i.rascunho_ate) + '</span></div>'
-          : '<div><span class="tag-trav" title="Preço confirmado: daqui em diante só é possível reduzir">🔒 travado · só reduzir</span></div>') +
+          : '<div><span class="tag-trav" title="Preço confirmado: daqui em diante só é possível reduzir, no mínimo 5% de cada vez">🔒 travado · só reduzir</span></div>') +
         (i.lances > 1 ? '<div class="qsug">' + i.lances + ' lances</div>' : '') + '</td>' +
       '<td class="r">' + (i.preco != null ? fmtR.format(+i.total || 0) : '–') + '</td>' +
       '<td>' + (STATUS_COT[i.status] || '') + (rasc && !i.fechada ? ' <button class="sec mini conf1" data-confirmar="' + i.cdpro + '" title="Trava o preço (depois só é possível reduzir) e mostra quem ganha">✓ confirmar</button>' : '') + '</td></tr>';
