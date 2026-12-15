@@ -419,7 +419,7 @@
     </div>
     <div class="aviso" id="avisoForn" hidden>
       <span><b>Cotação</b> da Medicinal · <span id="fornNomeTopo"></span></span>
-      <select id="fornEscopo" aria-label="Itens"><option value="meus" selected>Itens que você costuma fornecer</option><option value="todos">Todos os itens da cotação</option></select>
+      <label class="sel" title="Marque para ver só os itens cujo último lote veio de você"><input type="checkbox" id="fornEscopo"> Só os itens que você costuma fornecer <span class="mut" id="fornHabN"></span></label>
       <span class="mut">Informe o preço por unidade e a quantidade mínima de venda. Depois do primeiro preço, só é possível reduzir.</span>
       <span class="prazo" id="fornPrazo" hidden></span>
     </div>
@@ -928,9 +928,9 @@ var cicloDoItem = function(cd){ return ATIVO && (cd in ATIVO.itens) ? ATIVO : nu
 function kpis(){
   var cards;
   if (PERM.forn) {
-    var c = filtrados, cot = c.filter(function(i){ return i.preco != null; });
+    var c = COTS, cot = c.filter(function(i){ return i.preco != null; });
     cards = [
-      ['Itens na cotação', fmtI.format(c.length), COT_CICLO ? 'ciclo ' + COT_CICLO : 'nenhuma cotação aberta'],
+      ['Itens na cotação', fmtI.format(c.length), COT_CICLO ? 'ciclo ' + COT_CICLO + (filtrados.length < c.length ? ' · ' + fmtI.format(filtrados.length) + ' na tela' : '') : 'nenhuma cotação aberta'],
       ['Cotados', fmtI.format(cot.length), 'de ' + fmtI.format(c.length)],
       ['Valor cotado', fmtR.format(cot.reduce(function(s, i){ return s + (+i.total || 0); }, 0)), ''],
       ['Com menor preço', fmtI.format(cot.filter(function(i){ return i.status === 'ganha'; }).length), 'que você ainda vê'],
@@ -976,8 +976,8 @@ function calor(p){
 }
 function filtrar(){
   if (PERM.forn) {
-    var esc0 = $('fornEscopo').value;
-    filtrados = COTS.filter(function(i){ return esc0 === 'todos' || i.habitual; });
+    var so = $('fornEscopo').checked;
+    filtrados = COTS.filter(function(i){ return !so || i.habitual; });
     return;
   }
   var q = $('fBusca').value.trim().toLowerCase(), ind = $('fIndica').value, li = $('fLista').value, ct = $('fCtrl').value, si = $('fSitua').value;
@@ -1026,7 +1026,7 @@ function linhasFornecedor(){
         (i.lances > 1 ? '<div class="qsug">' + i.lances + ' lances</div>' : '') + '</td>' +
       '<td class="r">' + (i.preco != null ? fmtR.format(+i.total || 0) : '–') + '</td>' +
       '<td>' + (STATUS_COT[i.status] || '') + '</td></tr>';
-  }).join('') || '<tr><td colspan="6" class="mut">' + (COT_CICLO ? 'Nenhum item da cotação aberta com este filtro. Escolha "Todos os itens da cotação".' : 'Nenhuma cotação aberta no momento. Você recebe um e-mail quando abrir a próxima.') + '</td></tr>';
+  }).join('') || '<tr><td colspan="6" class="mut">' + (COT_CICLO ? 'Nenhum item da cotação aberta com este filtro. Desmarque "Só os itens que você costuma fornecer".' : 'Nenhuma cotação aberta no momento. Você recebe um e-mail quando abrir a próxima.') + '</td></tr>';
 }
 function tabela(){
   kpis();
@@ -1343,7 +1343,8 @@ async function carregaCotacao(){
   COT_CICLO = r && r.ciclo; COTS = (r && r.itens) || []; COT_FECHA = r && r.fecha_em; COT_FECHADA = !!(r && r.fechada); COT_CICLOS = (r && r.ciclos) || [];
   var fp = $('fornPrazo'); fp.hidden = !COT_FECHA;
   if (COT_FECHA) { fp.className = 'prazo' + (COT_FECHADA ? ' fim' : ''); fp.textContent = COT_FECHADA ? 'Cotação fechada em ' + new Date(COT_FECHA).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + ': não aceita mais alterações.' : 'Prazo: até ' + new Date(COT_FECHA).toLocaleString('pt-BR', {weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + ' (horário de Brasília)'; }
-  if (!COTS.some(function(i){ return i.habitual; }) && COTS.length) $('fornEscopo').value = 'todos';
+  var nh = COTS.filter(function(i){ return i.habitual; }).length;
+  $('fornHabN').textContent = '(' + nh + ')'; $('fornEscopo').disabled = !nh; if (!nh) $('fornEscopo').checked = false;
 }
 async function cotar(cd, preco, min, ciclo, validade){
   $('msgCopia').textContent = ''; $('msgCopia').classList.remove('e');
