@@ -343,7 +343,7 @@
     <button class="sec mini" id="cmpTenho" style="width:auto; margin:8px 0 0">Já tenho um código</button>
   </div>
   <div id="cmpStep2" class="hidden">
-    <p class="mut" style="font-size:14px">Código enviado para <b id="cmpEcho"></b>. Confira também o spam.</p>
+    <p class="mut" style="font-size:14px">Código enviado para <b id="cmpEcho"></b>. Ele chega de web.token@medicinalnaweb.com.br em alguns segundos; confira também o spam.</p>
     <label for="cmpCode">Código</label>
     <input id="cmpCode" inputmode="numeric" autocomplete="one-time-code" placeholder="000000">
     <button id="cmpVerify">Entrar</button>
@@ -752,15 +752,7 @@ async function enviaCodigo(reenvio){
   if(!email || email.indexOf('@') < 1){ erroLogin('Informe um e-mail válido.'); return; }
   var btn = reenvio ? $('cmpResend') : $('cmpSend'); btn.disabled = true;
   try{
-    var autorizado = await rpc('compras_email_autorizado', {p_email: email});
-    if(!autorizado){ erroLogin('E-mail sem acesso ao Portal de Compras. Fale com o comprador da Medicinal.'); return; }
-    var r = await fetch(API + '/auth/v1/otp', {method:'POST', headers:{'apikey':ANON,'Content-Type':'application/json'}, body: JSON.stringify({email: email, create_user: false})});
-    if(!r.ok){
-      var t = await r.text();
-      if(r.status === 429) throw new Error('Muitos pedidos de código. Aguarde um minuto e tente de novo.');
-      if(/not.*found|signups/i.test(t)) throw new Error('Seu acesso está sendo preparado. Tente de novo em um minuto.');
-      throw new Error(String(t).slice(0,200));
-    }
+    await rpc('compras_enviar_codigo', {p_email: email});
     $('cmpEcho').textContent = email;
     $('cmpStep1').classList.add('hidden'); $('cmpStep2').classList.remove('hidden');
     $('cmpCode').value = ''; $('cmpCode').focus();
