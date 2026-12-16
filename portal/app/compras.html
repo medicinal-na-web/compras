@@ -59,11 +59,12 @@
 #cmproot .tbl td.desc{white-space:normal; min-width:150px; max-width:240px; line-height:1.25}
 #cmproot .tbl tr.compra td:first-child{box-shadow:inset 3px 0 0 var(--ok)}
 #cmproot .tbl tr.l1 td{background:var(--l1bg)} #cmproot .tbl tr.l2 td{background:var(--l2bg)} #cmproot .tbl tr.l3 td{background:var(--l3bg)}
-#cmproot .imp{display:inline-flex; align-items:flex-end; gap:2px; height:13px; vertical-align:-1px}
+#cmproot .imp{display:inline-flex; align-items:flex-end; gap:2px; min-height:13px; vertical-align:-1px}
 #cmproot .imp i{width:4px; border-radius:1px; background:var(--impoff)}
 #cmproot .imp i:nth-child(1){height:5px} #cmproot .imp i:nth-child(2){height:7px} #cmproot .imp i:nth-child(3){height:9px} #cmproot .imp i:nth-child(4){height:11px} #cmproot .imp i:nth-child(5){height:13px}
 #cmproot .imp i.on{background:var(--imp)}
 #cmproot .imp b{font-size:11px; color:var(--mut); margin-left:5px; font-weight:600}
+#cmproot .imp b{line-height:1} #cmproot .imp b.n1,#cmproot .imp b.n2{font-size:19px; font-weight:800; color:var(--ink)} #cmproot .imp b.n3{font-size:15px; font-weight:700; color:var(--ink)} #cmproot .imp b.n4{font-size:13px; font-weight:600} #cmproot .imp b.n5{font-size:11px; font-weight:500}
 #cmproot.sem-curvas #tbl tr > :nth-child(4){display:none}
 #cmproot #twForn{display:none} #cmproot.so-forn #twForn{display:block} #cmproot.so-forn #twMain{display:none}
 #cmproot .cot{display:flex; align-items:center; gap:4px; justify-content:flex-end}
@@ -111,6 +112,7 @@
 #cmproot tr.ajust .qed input{color:var(--brand)}
 #cmproot button.perigo{color:var(--err)}
 #cmproot button.jc{background:var(--err); color:#fff; border-color:var(--err); font-weight:700; font-size:11px; padding:4px 8px; border-radius:8px; margin-top:4px; white-space:nowrap}
+#cmproot button.jc.leve{background:none; border:0; color:var(--err); font-weight:600; padding:0; text-decoration:underline; text-underline-offset:2px}
 #cmproot .jc-termo{display:flex; gap:8px; align-items:flex-start; background:var(--errbg); color:var(--err); padding:10px; border-radius:8px; font-size:13px; line-height:1.4; cursor:pointer} #cmproot .jc-termo input{margin-top:2px; width:16px; height:16px; accent-color:var(--err); flex:none}
 #cmproot .aviso{background:var(--soft); border-radius:10px; padding:8px 12px; font-size:13px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center}
 #cmproot .aviso select{width:auto}
@@ -1084,7 +1086,7 @@ function compara(a, b, k, dir){
   return (typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : x - y) * dir || a.cdpro - b.cdpro;
 }
 var NOME_LISTA = {1:'essencial', 2:'alta', 3:'média', 4:'baixa', 5:'mínima'};
-var importancia = function(l){ return l == null ? '–' : '<span class="imp" title="Lista ' + l + ' · importância ' + NOME_LISTA[l] + '">' + [1,2,3,4,5].map(function(i){ return '<i class="' + (i <= 6 - l ? 'on' : '') + '"></i>'; }).join('') + '<b>' + l + '</b></span>'; };
+var importancia = function(l){ return l == null ? '–' : '<span class="imp" title="Lista ' + l + ' · importância ' + NOME_LISTA[l] + '">' + [1,2,3,4,5].map(function(i){ return '<i class="' + (i <= 6 - l ? 'on' : '') + '"></i>'; }).join('') + '<b class="n' + l + '">' + l + '</b></span>'; };
 var cob = function(v, lim){ return v === null ? '<span class="chip">sem consumo</span>' : '<span class="chip ' + (v <= lim ? 'err' : v <= lim * 2 ? 'warn' : 'ok') + '">' + fmtI.format(v) + ' d</span>'; };
 var STATUS_COT = {
   aguarda: '<span class="chip">aguardando seu preço</span>',
@@ -1574,7 +1576,7 @@ function desenhaNegociacao(){
       + '<td>' + (e ? (i.escolha_manual ? '<span class="ng-esc">' + esc(e.fornecedor) + ' · ' + fmtR.format(e.preco) + '</span> <span class="chip" title="Escolhido pelo comprador no lugar do menor preço">escolha manual</span>' : '<span class="mut">menor preço</span>') + (e.qtd_min && +e.qtd_min > +i.quantidade ? '<div class="qsug">mínimo ' + fmtI.format(e.qtd_min) + ' ' + esc(i.unida || '') + ' · ' + (ke && ke.validade ? 'validade ' + fmtDia(ke.validade) : '<span class="chip warn">sem validade</span>') + '</div>' : '') + (vencChip(i, ke) ? '<div>' + vencChip(i, ke) + '</div>' : '') : '') + '</td>'
       + '<td class="r">' + (e ? fmtR.format(e.total) : '–') + (i.pedido_fechado ? '<div><span class="chip ok" title="Pedido fechado com este fornecedor">pedido fechado</span></div>' : '') + '</td>'
       + '<td class="r">' + (dif == null ? '–' : '<span class="' + (dif <= 0 ? 'eco-pos' : 'eco-neg') + '">' + (dif > 0 ? '+' : '') + fmtP.format(dif) + '</span>')
-        + (i.justificar && !i.pedido_fechado ? '<div><button class="jc" data-ngjust="' + i.cdpro + '" title="Preço escolhido mais de 10% acima da referência: justifique para poder fechar o pedido">JUSTIFICAR COMPRA</button></div>'
+        + (i.justificar && !i.pedido_fechado ? '<div><button class="jc' + (i.lista === 1 || i.lista === 2 ? '' : ' leve') + '" data-ngjust="' + i.cdpro + '" title="Preço escolhido mais de 10% acima da referência: justifique para poder fechar o pedido">JUSTIFICAR COMPRA</button></div>'
           : (!i.justificar && i.justificativa && e && dif > 0.10 ? '<div><span class="chip ok" title="' + esc((i.justificativa.ciente ? 'Termo de ciência aceito. ' : '') + i.justificativa.texto + ' (' + i.justificativa.por + ', ' + dataHora(i.justificativa.em) + ')') + '">justificada</span></div>' : '')) + '</td>'
       + '<td class="flag"><label class="sel" title="' + (i.pedido_fechado ? 'Item de pedido já fechado: reabra o pedido para tirar.' : i.tirado_todos ? 'Tirado para todos: nenhum fornecedor fecha este item. Desmarque para voltar.' : 'Marque para tirar para todos: nenhum fornecedor que cotou poderá fechar este item.') + '"><input type="checkbox" data-ngflag="' + i.cdpro + '"' + (i.tirado_todos ? ' checked' : '') + (i.pedido_fechado ? ' disabled' : '') + ' aria-label="Tirar para todos: ' + esc(i.descr) + '"></label></td>'
       + '<td class="ng-acoes">' + (nc > 1 && !i.tirado_todos ? '<button class="ng-mais" data-ngmais="' + i.cdpro + '" title="Ver as cotações, escolher outro fornecedor ou tirar um fornecedor">' + (aberto ? '− fechar' : '+ ' + nc + (nc === 1 ? ' cotação' : ' cotações')) + '</button>' : '') + (i.tirado_todos && !i.pedido_fechado ? '<button class="ng-voltar" data-ngvoltar="' + i.cdpro + '" title="Desfaz o Tirar: o item volta para a negociação com as cotações recebidas">↩ voltar item</button>' : '') + '</td></tr>';
