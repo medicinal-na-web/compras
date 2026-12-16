@@ -1795,7 +1795,7 @@ function abasNegociacao(c, pedidos){
   var n = f.itens, aviso = !c.fechado_para_fornecedor && c.status === 'aberto' ? '<div class="qsug">A cotação ainda está aberta: ao fechar, este fornecedor não altera mais os preços deste ciclo.</div>' : '';
   b.innerHTML = '<div><b>Pedido de ' + esc(f.fornecedor) + '</b> · ' + fmtI.format(n) + (n === 1 ? ' item ganho' : ' itens ganhos') + ' · <b>' + fmtR.format(f.total) + '</b>' + aviso + '</div>'
     + (n && nJ ? '<div class="qsug" style="color:var(--err); font-weight:700">' + fmtI.format(nJ) + (nJ === 1 ? ' compra precisa' : ' compras precisam') + ' de justificativa (preço mais de 10% acima da referência): clique em JUSTIFICAR COMPRA nos itens para poder fechar o pedido.</div>' : '')
-    + (n && nJ ? '<button class="mini" disabled title="Justifique as compras marcadas antes de fechar">Pedido fechado ✓</button>' : n ? '<button class="mini ok" id="ngFecharPedido">' + (NG_PCONF ? 'Confirmar: fechar e enviar e-mail ao fornecedor' : 'Pedido fechado ✓') + '</button>' : '<span class="mut">Nenhum item ganho por este fornecedor.</span>');
+    + (n && nJ ? '<button class="mini" disabled title="Justifique as compras marcadas antes de fechar">Pedido fechado ✓</button>' : n ? '<button class="mini ok" id="ngFecharPedido">' + (NG_PCONF ? 'Confirmar: fechar e enviar e-mail ao fornecedor (cópia para você)' : 'Pedido fechado ✓') + '</button>' : '<span class="mut">Nenhum item ganho por este fornecedor.</span>');
 }
 $('ngAbas').addEventListener('click', function(e){
   var t = e.target.closest('button[data-ngaba]'); if (!t) return;
@@ -1892,7 +1892,7 @@ $('ngPedido').addEventListener('click', async function(e){
     try{
       var r = await rpc('compras_negociacao_fechar_pedido', {p_ciclo: NG.ciclo.id, p_cnpj: NG_FORN});
       await negociacao();
-      $('ngMsg').textContent = 'Pedido fechado: ' + fmtI.format(r.itens) + ' itens, ' + fmtR.format(r.total) + '. ' + (r.email === 'pendente' ? 'E-mail na fila para ' + (r.para || []).join(', ') + '.' : 'Fornecedor sem e-mail cadastrado no portal: avise por outro meio.');
+      $('ngMsg').textContent = 'Pedido fechado: ' + fmtI.format(r.itens) + ' itens, ' + fmtR.format(r.total) + '. ' + (r.email === 'pendente' ? 'E-mail na fila para ' + (r.para || []).join(', ') + '.' : 'Fornecedor sem e-mail cadastrado no portal: avise por outro meio.') + (r.copia ? ' Cópia do fechamento para ' + r.copia + '.' : '');
     }catch(er){ falha(er); t.disabled = false; }
     return;
   }
