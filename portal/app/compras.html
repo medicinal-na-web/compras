@@ -1788,7 +1788,7 @@ function abasNegociacao(c, pedidos){
   if (p) {
     b.innerHTML = '<div><b>✓ Pedido fechado</b> · ' + esc(f.fornecedor) + ' · ' + fmtI.format(p.itens) + (p.itens === 1 ? ' item' : ' itens') + ' · <b>' + fmtR.format(p.total) + '</b>'
       + '<div class="qsug">Fechado em ' + dataHora(p.fechado_em) + ' por ' + esc(p.fechado_por) + ' · e-mail ' + (EMAIL_ST[p.email] || p.email || '–') + ((p.email_para || []).length ? ' (' + esc(p.email_para.join(', ')) + ')' : '') + '</div></div>'
-      + ('<button class="sec mini" id="ngReabrir" title="Desfaz o fechamento: as escolhas desses itens voltam a poder mudar. O e-mail já enviado não é cancelado.">Reabrir pedido</button>');
+      + ('<button class="sec mini" id="ngReabrir" title="Desfaz o fechamento para alterar: fornecedor escolhido, preço e quantidade voltam a poder mudar. Ao fechar de novo, o fornecedor recebe um e-mail de PEDIDO ALTERADO que substitui o anterior.">Reabrir pedido</button>');
     return;
   }
   var nJ = NG.itens.filter(function(i){ return i.justificar && !i.pedido_fechado && i.escolhido && i.escolhido.cnpj === NG_FORN; }).length;
@@ -1892,12 +1892,12 @@ $('ngPedido').addEventListener('click', async function(e){
     try{
       var r = await rpc('compras_negociacao_fechar_pedido', {p_ciclo: NG.ciclo.id, p_cnpj: NG_FORN});
       await negociacao();
-      $('ngMsg').textContent = 'Pedido fechado: ' + fmtI.format(r.itens) + ' itens, ' + fmtR.format(r.total) + '. ' + (r.email === 'pendente' ? 'E-mail na fila para ' + (r.para || []).join(', ') + '.' : 'Fornecedor sem e-mail cadastrado no portal: avise por outro meio.') + (r.copia ? ' Cópia do fechamento para ' + r.copia + '.' : '');
+      $('ngMsg').textContent = (r.alterado ? 'Pedido ALTERADO fechado (substitui o anterior): ' : 'Pedido fechado: ') + fmtI.format(r.itens) + ' itens, ' + fmtR.format(r.total) + '. ' + (r.email === 'pendente' ? 'E-mail na fila para ' + (r.para || []).join(', ') + '.' : 'Fornecedor sem e-mail cadastrado no portal: avise por outro meio.') + (r.copia ? ' Cópia do fechamento para ' + r.copia + '.' : '');
     }catch(er){ falha(er); t.disabled = false; }
     return;
   }
   if (t.id === 'ngReabrir') {
-    if (!window.confirm('Reabrir o pedido? As escolhas desses itens voltam a poder mudar e o fornecedor volta a poder cotar. O e-mail já enviado não é cancelado.')) return;
+    if (!window.confirm('Reabrir o pedido para alterar?\n\n• Fornecedor escolhido, preço e quantidade desses itens voltam a poder mudar.\n• O fornecedor não é avisado agora. Ele só volta a cotar se a cotação estiver aberta (hoje: ' + (NG.ciclo.status === 'aberto' && !NG.ciclo.fechado_para_fornecedor ? 'aberta' : 'travada') + ').\n• Ao fechar de novo, ele recebe um e-mail de PEDIDO ALTERADO que substitui o anterior, com o que mudou (cópia para você).')) return;
     try{ await rpc('compras_negociacao_reabrir_pedido', {p_ciclo: NG.ciclo.id, p_cnpj: NG_FORN}); await negociacao(); $('ngMsg').textContent = 'Pedido reaberto.'; }
     catch(er){ falha(er); }
   }
