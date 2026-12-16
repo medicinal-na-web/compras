@@ -613,7 +613,7 @@
       <div class="tw" id="twCn" style="max-height:calc(100dvh - var(--hdr, 130px) - 360px)"><table class="tbl"><thead><tr>
         <th>Cód.</th><th>Descrição</th><th class="r" title="Lotes recebidos deste fornecedor nos últimos 3 anos (FórmulaCerta)">Entregas 3 anos</th><th title="Última entrada deste fornecedor">Última entrada</th>
         <th class="r" title="Cotações no portal (deste fornecedor, se escolhido)">Cotações portal</th><th title="Última cotação no portal">Última cotação</th><th class="r" title="Último preço de compra (FórmulaCerta)">Preço ref.</th>
-        <th class="r" title="Estoque da filial 1">Estoque F1</th><th class="r" title="Estoque da filial 2">Estoque F2</th><th class="r">Consumo 90d</th><th>Fornecedores (entregas em 3 anos)</th><th>Ciclo</th>
+        <th class="r" title="Estoque da filial 1">Estoque F1</th><th class="r" title="Estoque da filial 2">Estoque F2</th><th class="r">Consumo 90d</th><th>Fornecedores (entregas em 3 anos)</th><th title="No ciclo em negociação: quem está com a cotação (escolha manual ou menor preço)">No ciclo: quem está com a cotação</th>
       </tr></thead><tbody id="linhasCn"></tbody></table></div>
     </div>
     <h3 style="font-size:14px" hidden>Pedido por fornecedor (pela escolha de cada item)</h3>
@@ -1770,7 +1770,10 @@ function cnDesenha(){
       + '<td class="r">' + (cn ? (i.lotes ? fmtI.format(i.lotes) : '–') : '<span class="mut">escolha o fornecedor</span>') + '</td><td>' + (i.ultima_entrada ? fmtDia(i.ultima_entrada) : '–') + '</td>'
       + '<td class="r">' + (i.cotacoes ? fmtI.format(i.cotacoes) : '–') + '</td><td>' + (u ? fmtR4.format(u.preco) + '<div class="qsug">' + (cn ? '' : esc(u.fornecedor) + ' · ') + 'ciclo ' + u.ciclo + ' · ' + fmtDia(String(u.em).slice(0, 10)) + '</div>' : '–') + '</td>'
       + '<td class="r">' + (+i.preco_ref ? fmtR4.format(i.preco_ref) : '–') + '</td><td class="r">' + (i.estoque_f1 != null ? num(i.estoque_f1) + un(i) : '–') + '</td><td class="r">' + (i.estoque_f2 != null ? num(i.estoque_f2) + un(i) : '–') + '</td><td class="r">' + (i.consumo_90d != null ? num(i.consumo_90d) + un(i) : '–') + '</td>'
-      + '<td class="qsug" style="max-width:260px">' + esc(i.fornecedores || '–') + '</td><td>' + (i.no_ciclo ? '<span class="chip ok">no ciclo</span>' : '') + '</td></tr>';
+      + '<td class="qsug" style="max-width:260px">' + esc(i.fornecedores || '–') + '</td><td>' + (function(){ var k = i.cotacao_ciclo; if (!i.no_ciclo && !k) return '<span class="mut">fora do ciclo</span>';
+        if (!k) return '<span class="chip warn">no ciclo · sem cotação</span>';
+        return '<span class="chip ' + (k.eu ? 'ok' : cn ? 'warn' : '') + '" title="' + (k.manual ? 'Escolha manual do comprador' : 'Menor preço') + '">' + esc(k.fornecedor) + ' · ' + fmtR4.format(k.preco) + '</span>'
+          + '<div class="qsug">' + (k.manual ? 'escolha manual · ' : '') + fmtI.format(k.cotacoes) + (k.cotacoes === 1 ? ' cotação' : ' cotações') + (cn ? (k.eu ? ' · este fornecedor ganha' : ' · este fornecedor perde') : '') + '</div>'; })() + '</td></tr>';
   }).join('') || '<tr><td colspan="12" class="mut">Nada encontrado.</td></tr>';
 }
 var CN_SEQ = 0, CN_T = null;
