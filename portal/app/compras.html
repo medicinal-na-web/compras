@@ -573,7 +573,7 @@
           <h3>2 · Quantidade e fornecedor</h3>
           <div class="acform" style="grid-template-columns:1fr 2fr">
             <div><label for="niQtd">Quantidade</label><input id="niQtd" inputmode="decimal"></div>
-            <div><label for="niForn">Fornecedor (obrigatório)</label><select id="niForn"><option value="">— aponte o fornecedor —</option><option value="*">Todos os fornecedores</option></select></div>
+            <div><label for="niForn">Fornecedor (obrigatório)</label><input id="niForn" list="dlFornNi" placeholder="digite o nome ou o CNPJ" autocomplete="off"><datalist id="dlFornNi"></datalist></div>
           </div>
           <p class="qsug" style="margin:6px 0">Com um fornecedor, o item vai para a aba dele e você lança o preço ali. Com "Todos", o item aparece em todas as abas até ter preço; fica com o fornecedor que aparecer na MASTER (menor preço ou escolha manual).</p>
           <button id="niIncluir">Incluir item</button>
@@ -604,7 +604,7 @@
     </dialog>
     <div id="ngConsulta" hidden>
       <div class="filtros base" style="grid-template-columns:minmax(200px,2fr) minmax(200px,2fr) minmax(150px,1fr) auto; align-items:end">
-        <div><label for="cnForn">Fornecedor</label><select id="cnForn"><option value="">— qualquer fornecedor —</option></select></div>
+        <div><label for="cnForn">Fornecedor</label><input id="cnForn" list="dlFornCn" placeholder="digite o nome ou o CNPJ (vazio = qualquer)" autocomplete="off"><datalist id="dlFornCn"></datalist></div>
         <div><label for="cnBusca">Produto (código ou parte da descrição)</label><input id="cnBusca" placeholder="ex.: vitamina, 13882"></div>
         <div><label for="cnOrdem">Ordenar por</label><select id="cnOrdem"><option value="lotes">Mais entregas do fornecedor</option><option value="cotacoes">Mais cotações no portal</option><option value="entrada">Entrada mais recente</option><option value="consumo">Maior consumo 90d</option><option value="descr">Alfabética</option></select></div>
         <div><button id="cnConsultar">Consultar</button></div>
@@ -1661,12 +1661,21 @@ $('ngQtdSalvar').addEventListener('click', async function(){
 });
 var NI_PROD = null, NI_BUSCA = [], NI_FORNS = null;
 function nomeForn(cn){ var f = (NG && NG.fornecedores || []).filter(function(x){ return x.cnpj === cn; })[0]; if (f) return f.fornecedor;
-  f = (NI_FORNS || []).filter(function(x){ return x.cnpj === cn; })[0]; return f ? (f.fantasia || f.razao || cn) : cnpjF(cn); }
+  f = (NI_FORNS || []).filter(function(x){ return x.cnpj === cn; })[0]; return f ? f.nome : cnpjF(cn); }
+var TODOS_FORN = 'Todos os fornecedores';
+function rotuloForn(f){ return f.nome + ' · ' + cnpjF(f.cnpj); }
+function fornDe(v){
+  v = String(v || '').trim(); if (!v) return ''; if (v === TODOS_FORN) return '*';
+  var d = v.replace(/\D/g, ''), l = NI_FORNS || [];
+  var f = l.filter(function(x){ return rotuloForn(x) === v; })[0] || (d.length >= 8 ? l.filter(function(x){ return x.cnpj.indexOf(d) === 0; })[0] : null)
+       || l.filter(function(x){ return x.nome.toLowerCase() === v.toLowerCase(); })[0];
+  return f ? f.cnpj : null;
+}
 async function niCarregaForns(){
   if (NI_FORNS) return;
-  NI_FORNS = await rpc('compras_listar_fornecedores') || [];
-  $('niForn').innerHTML = '<option value="">— aponte o fornecedor —</option><option value="*">Todos os fornecedores</option>'
-    + NI_FORNS.map(function(f){ return '<option value="' + esc(f.cnpj) + '">' + esc(f.fantasia || f.razao || f.cnpj) + '</option>'; }).join('');
+  NI_FORNS = await rpc('compras_fornecedores_lista') || [];
+  var ops = NI_FORNS.map(function(f){ return '<option value="' + esc(rotuloForn(f)) + '">' + fmtI.format(f.itens) + ' itens · ' + fmtI.format(f.entregas || 0) + ' entregas</option>'; }).join('');
+  $('dlFornNi').innerHTML = '<option value="' + TODOS_FORN + '"></option>' + ops; $('dlFornCn').innerHTML = ops;
 }
 function niDesenha(){
   $('niRes').hidden = !NI_BUSCA.length;
@@ -1678,7 +1687,7 @@ function niDesenha(){
 }
 $('ngIncluir').addEventListener('click', async function(){
   var p = $('ngIncPainel'); p.hidden = !p.hidden; this.textContent = p.hidden ? '+ Incluir item' : '− Fechar inclusão';
-  if (!p.hidden) { try{ await niCarregaForns(); } catch(er){ falha(er); } if (NG_FORN) $('niForn').value = NG_FORN; $('niBusca').focus(); }
+  if (!p.hidden) { try{ await niCarregaForns(); } catch(er){ falha(er); } if (NG_FORN) { var fz = (NI_FORNS || []).filter(function(x){ return x.cnpj === NG_FORN; })[0]; $('niForn').value = fz ? rotuloForn(fz) : ''; } $('niBusca').focus(); }
 });
 async function niBuscar(){
   var q = $('niBusca').value.trim(); if (q.length < 2) { $('niMsg').textContent = 'Digite pelo menos 2 letras ou o código.'; return; }
@@ -1694,9 +1703,10 @@ $('ngIncPainel').addEventListener('click', function(e){
   if (e.target.id === 'niLimpar') { NI_PROD = null; niDesenha(); $('niBusca').focus(); }
 });
 $('niIncluir').addEventListener('click', async function(){
-  var fo = $('niForn').value, q = lerNum($('niQtd').value), d = $('niDescr').value.trim();
+  var fo = fornDe($('niForn').value), q = lerNum($('niQtd').value), d = $('niDescr').value.trim();
   if (!NI_PROD && !d) { $('niMsg').textContent = 'Escolha um produto do cadastro ou informe a descrição do item sem código.'; return; }
   if (!(q > 0)) { $('niMsg').textContent = 'Informe a quantidade.'; return; }
+  if (fo === null) { $('niMsg').textContent = 'Fornecedor não encontrado: escolha um da lista que aparece ao digitar.'; $('niForn').focus(); return; }
   if (!fo) { $('niMsg').textContent = 'Aponte o fornecedor (ou Todos os fornecedores).'; $('niForn').focus(); return; }
   var b = this; b.disabled = true;
   try{
@@ -1743,11 +1753,10 @@ $('ngAbas').addEventListener('click', function(e){
 var CN = [];
 async function cnPreparar(){
   try{ await niCarregaForns(); } catch(er){ falha(er); return; }
-  if ($('cnForn').options.length <= 1) $('cnForn').innerHTML = '<option value="">— qualquer fornecedor —</option>'
-    + NI_FORNS.map(function(f){ return '<option value="' + esc(f.cnpj) + '">' + esc(f.fantasia || f.razao || f.cnpj) + ' · ' + cnpjF(f.cnpj) + '</option>'; }).join('');
+
 }
 function cnDesenha(){
-  var o = $('cnOrdem').value, l = CN.slice(), cn = $('cnForn').value;
+  var o = $('cnOrdem').value, l = CN.slice(), cn = fornDe($('cnForn').value);
   l.sort(function(a, b){
     if (o === 'cotacoes') return b.cotacoes - a.cotacoes || (b.lotes || 0) - (a.lotes || 0);
     if (o === 'entrada') return String(b.ultima_entrada || '').localeCompare(String(a.ultima_entrada || ''));
@@ -1766,17 +1775,21 @@ function cnDesenha(){
 }
 var CN_SEQ = 0, CN_T = null;
 async function cnConsultar(){
-  var cn = $('cnForn').value, q = $('cnBusca').value.trim();
+  if (!NI_FORNS) { try{ await niCarregaForns(); } catch(er){} }
+  var cn = fornDe($('cnForn').value), q = $('cnBusca').value.trim();
+  if (cn === null) { $('cnInfo').textContent = 'Fornecedor não encontrado: escolha um da lista que aparece ao digitar.'; return; }
+  if (cn === '*') cn = '';
   if (!cn && q.length < 2) { CN = []; cnDesenha(); $('cnInfo').textContent = 'Escolha um fornecedor ou digite pelo menos 2 letras do produto.'; return; }
   var seq = ++CN_SEQ; $('cnInfo').textContent = 'Consultando…';
   try{ var res = await rpc('compras_consulta', {p_cnpj: cn || null, p_q: q || null}) || []; if (seq !== CN_SEQ) return; CN = res; cnDesenha();
-    $('cnInfo').textContent = fmtI.format(CN.length) + (CN.length === 1 ? ' produto' : ' produtos') + (CN.length >= 500 ? ' (mostrando os 500 primeiros; refine a busca)' : '') + (cn ? ' de ' + $('cnForn').selectedOptions[0].textContent.split(' · ')[0] : '') + '. Entregas = lotes recebidos no FórmulaCerta nos últimos 3 anos.'; }
+    $('cnInfo').textContent = fmtI.format(CN.length) + (CN.length === 1 ? ' produto' : ' produtos') + (CN.length >= 500 ? ' (mostrando os 500 primeiros; refine a busca)' : '') + (cn ? ' de ' + nomeForn(cn) : '') + '. Entregas = lotes recebidos no FórmulaCerta nos últimos 3 anos.'; }
   catch(er){ if (seq === CN_SEQ) { falha(er); $('cnInfo').textContent = ''; } }
 }
 $('cnConsultar').addEventListener('click', cnConsultar);
 $('cnBusca').addEventListener('keydown', function(e){ if (e.key === 'Enter') { clearTimeout(CN_T); cnConsultar(); } });
 $('cnBusca').addEventListener('input', function(){ clearTimeout(CN_T); CN_T = setTimeout(cnConsultar, 300); });
 $('cnForn').addEventListener('change', cnConsultar);
+$('cnForn').addEventListener('input', function(){ if (!this.value.trim() || fornDe(this.value)) { clearTimeout(CN_T); CN_T = setTimeout(cnConsultar, 300); } });
 $('cnOrdem').addEventListener('change', cnDesenha);
 $('ngPedido').addEventListener('click', async function(e){
   var t = e.target.closest('button'); if (!t || !NG || !NG.ciclo) return;
