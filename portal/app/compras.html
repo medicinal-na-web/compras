@@ -326,7 +326,7 @@
 #cmproot tr.tirado td{color:var(--mut)} #cmproot tr.tirado td.desc,#cmproot .ng-cots tr.tirado td:nth-child(3){text-decoration:line-through; text-decoration-color:var(--err)}
 #cmproot .ng-cots tr.tirado td .chip{text-decoration:none} #cmproot .ng-cots tr.tirado td{opacity:.5} #cmproot .ng-cots tr.tirado td.flag{opacity:1}
 #cmproot .ng-cots .flag{text-align:center} #cmproot .ng-cots td.flag input{width:16px; height:16px; cursor:pointer; accent-color:var(--err)}
-#cmproot .ng-acoes{width:1%} #cmproot .ng-acoes button{display:block; width:100%; margin:2px 0; font-size:11px; padding:3px 7px; white-space:nowrap}
+#cmproot .ng-preco{width:110px; text-align:right} #cmproot .ng-acoes{width:1%} #cmproot .ng-acoes button{display:block; width:100%; margin:2px 0; font-size:11px; padding:3px 7px; white-space:nowrap}
 #cmproot .cot input.valid{width:128px}
 #cmproot .cot input.p-rasc{border:2px solid #16a34a; background:#f0fdf4; color:#14532d}
 #cmproot .cot input.p-trav{border:2px solid #dc2626; background:#fef2f2; color:#7f1d1d}
@@ -553,7 +553,31 @@
   <section id="sec-negoc" class="card" hidden>
     <div class="ciclo-top">
       <div class="row"><h2 id="ngTitulo">Negociação</h2><select id="ngCiclo" aria-label="Ciclo" style="width:auto"></select><span id="ngPrazo"></span></div>
-      <div class="row"><button class="sec mini" id="ngAtualizar">Atualizar cotações</button><button class="sec mini" id="ngCopiar">Copiar pedido para Excel</button><button class="mini" id="ngFechar" hidden style="background:var(--neg)"></button><span class="msg" id="ngMsg" role="status"></span></div>
+      <div class="row"><button class="sec mini" id="ngIncluir" title="Incluir um produto (com ou sem código) apontando o fornecedor; o preço é lançado na aba do fornecedor">+ Incluir item</button><button class="sec mini" id="ngAtualizar">Atualizar cotações</button><button class="sec mini" id="ngCopiar">Copiar pedido para Excel</button><button class="mini" id="ngFechar" hidden style="background:var(--neg)"></button><span class="msg" id="ngMsg" role="status"></span></div>
+    </div>
+    <div class="painel-incluir" id="ngIncPainel" hidden>
+      <div class="row" style="justify-content:space-between"><b style="font-size:13px">Incluir item na negociação</b><span class="msg" id="niMsg" role="status"></span></div>
+      <div class="grade">
+        <div class="bloco">
+          <h3>1 · Produto do cadastro ou item sem código</h3>
+          <div class="row" style="flex-wrap:nowrap"><input id="niBusca" placeholder="código ou parte da descrição"><button class="sec" id="niBuscar">Buscar</button></div>
+          <div class="tw" style="max-height:180px" id="niRes" hidden><table class="tbl"><tbody id="niLinhas"></tbody></table></div>
+          <div id="niEscolhido" class="qsug" style="margin-top:6px"></div>
+          <div class="acform" style="grid-template-columns:2fr 1fr; margin-top:6px" id="niSemCod">
+            <div><label for="niDescr">ou item sem código: descrição</label><input id="niDescr" placeholder="ex.: frasco âmbar 100 ml"></div>
+            <div><label for="niUnid">Unidade</label><input id="niUnid" placeholder="UN, G, ML"></div>
+          </div>
+        </div>
+        <div class="bloco">
+          <h3>2 · Quantidade e fornecedor</h3>
+          <div class="acform" style="grid-template-columns:1fr 2fr">
+            <div><label for="niQtd">Quantidade</label><input id="niQtd" inputmode="decimal"></div>
+            <div><label for="niForn">Fornecedor (obrigatório)</label><select id="niForn"><option value="">— aponte o fornecedor —</option><option value="*">Todos os fornecedores</option></select></div>
+          </div>
+          <p class="qsug" style="margin:6px 0">Com um fornecedor, o item vai para a aba dele e você lança o preço ali. Com "Todos", o item aparece em todas as abas até ter preço; fica com o fornecedor que aparecer na MASTER (menor preço ou escolha manual).</p>
+          <button id="niIncluir">Incluir item</button>
+        </div>
+      </div>
     </div>
     <div class="mini-kpis" id="ngKpis" hidden></div>
     <div class="ng-abas" id="ngAbas" role="tablist" aria-label="Pedido por fornecedor"></div>
@@ -1462,9 +1486,9 @@ function desenhaNegociacao(){
   if (NG_FORN && !(NG.fornecedores || []).some(function(f){ return f.cnpj === NG_FORN; })) NG_FORN = '';
   abasNegociacao(c, pedidos);
   var l = its.filter(function(i){
-    if (NG_FORN) return i.escolhido && i.escolhido.cnpj === NG_FORN && (!q || (String(i.cdpro) + ' ' + i.descr).toLowerCase().indexOf(q) >= 0);
+    if (NG_FORN) return (i.escolhido ? i.escolhido.cnpj === NG_FORN : (i.cnpj_alvo === NG_FORN || (i.cnpj_alvo === '' && !i.tirado_todos))) && (!q || (String(i.cdpro) + ' ' + i.descr).toLowerCase().indexOf(q) >= 0);
     if (mo === 'tirados') { if (!(i.tirado_todos || (i.cotacoes || []).some(function(k){ return k.tirado; }))) return false; }
-    if (mo === 'cotados' && !i.menor && !(i.tirado_todos && i.cotacoes.length)) return false;
+    if (mo === 'cotados' && !i.menor && !(i.tirado_todos && i.cotacoes.length) && i.cnpj_alvo == null) return false;
     if (mo === 'sem' && (i.menor || i.tirado_todos)) return false;
     if (mo === 'acima' && !(i.escolhido && +i.preco_ref && +i.escolhido.preco > +i.preco_ref)) return false;
     return !q || (String(i.cdpro) + ' ' + i.descr + ' ' + (i.cotacoes || []).map(function(k){ return k.fornecedor; }).join(' ')).toLowerCase().indexOf(q) >= 0;
@@ -1494,10 +1518,12 @@ function desenhaNegociacao(){
     var m = i.menor, e = i.escolhido, ref = +i.preco_ref, dif = e && ref ? (+e.preco - ref) / ref : null, aberto = NG_ABERTO[i.cdpro], nc = i.cotacoes.length;
     var ke = e ? i.cotacoes.filter(function(k){ return k.cnpj === e.cnpj; })[0] : null;
     var linha = '<tr class="ng-item' + (i.lista && i.lista <= 3 ? ' l' + i.lista : '') + (i.tirado_todos ? ' inativo' : '') + '" data-ng="' + i.cdpro + '"><td>' + (i.avulso ? '<span class="chip">não cadastrado</span>' : i.cdpro) + '</td>'
-      + '<td class="desc">' + esc(i.descr) + '</td><td>' + importancia(i.lista) + '</td>'
+      + '<td class="desc">' + esc(i.descr) + (i.cnpj_alvo != null ? ' <span class="chip man" title="Incluído na negociação: o preço é lançado pelo comprador na aba do fornecedor">incluído · ' + (i.cnpj_alvo ? esc(nomeForn(i.cnpj_alvo)) : 'todos') + '</span>' : '') + '</td><td>' + importancia(i.lista) + '</td>'
       + '<td class="r">' + fmtI.format(i.quantidade) + ' ' + esc(i.unida || '') + '</td><td class="r" title="Estoque atual (F1 + F2): ' + fmtC(i.estoque) + ' ' + esc(i.unida || '') + '">' + (i.consumo_90d != null ? fmtC(i.consumo_90d) + ' ' + esc(i.unida || '') : '–') + '</td><td class="r">' + (ref ? fmtR.format(ref) : '–') + '</td>'
       + '<td class="r">' + (i.n_cot ? fmtI.format(i.n_cot) : '<span class="chip warn">nenhuma</span>') + '</td>'
-      + '<td class="r ng-menor">' + (m ? fmtR.format(m.preco) : '–') + '</td><td class="ng-forn">' + (m ? esc(m.fornecedor) : '') + '</td>'
+      + '<td class="r ng-menor">' + (NG_FORN && i.cnpj_alvo != null && (i.cnpj_alvo === '' || i.cnpj_alvo === NG_FORN) && !i.pedido_fechado
+          ? '<input class="ng-preco" data-ngpreco="' + i.cdpro + '" inputmode="decimal" value="' + ((i.cotacoes.filter(function(k){ return k.cnpj === NG_FORN; })[0] || {}).preco != null ? String(i.cotacoes.filter(function(k){ return k.cnpj === NG_FORN; })[0].preco).replace('.', ',') : '') + '" placeholder="R$ / ' + esc(i.unida || 'un') + '" title="Preço deste fornecedor (lançado pelo comprador)" aria-label="Preço de ' + esc(i.descr) + '">'
+          : (m ? fmtR.format(m.preco) : '–')) + '</td><td class="ng-forn">' + (m ? esc(m.fornecedor) : '') + '</td>'
       + '<td>' + (e ? (i.escolha_manual ? '<span class="ng-esc">' + esc(e.fornecedor) + ' · ' + fmtR.format(e.preco) + '</span> <span class="chip" title="Escolhido pelo comprador no lugar do menor preço">escolha manual</span>' : '<span class="mut">menor preço</span>') + (e.qtd_min && +e.qtd_min > +i.quantidade ? '<div class="qsug">mínimo ' + fmtI.format(e.qtd_min) + ' ' + esc(i.unida || '') + ' · ' + (ke && ke.validade ? 'validade ' + fmtDia(ke.validade) : '<span class="chip warn">sem validade</span>') + '</div>' : '') + (vencChip(i, ke) ? '<div>' + vencChip(i, ke) + '</div>' : '') : '') + '</td>'
       + '<td class="r">' + (e ? fmtR.format(e.total) : '–') + (i.pedido_fechado ? '<div><span class="chip ok" title="Pedido fechado com este fornecedor">pedido fechado</span></div>' : '') + '</td>'
       + '<td class="r">' + (dif == null ? '–' : '<span class="' + (dif <= 0 ? 'eco-pos' : 'eco-neg') + '">' + (dif > 0 ? '+' : '') + fmtP.format(dif) + '</span>') + '</td>'
@@ -1555,6 +1581,14 @@ async function ngEscolher(cd, cnpj){
 }
 $('linhasNg').addEventListener('change', async function(e){
   var r = e.target.closest('input[data-ngesc]'); if (r) { ngEscolher(+r.dataset.ngesc, r.value); return; }
+  var pr = e.target.closest('input[data-ngpreco]');
+  if (pr) { var vp = pr.value.trim() === '' ? null : lerNum(pr.value);
+    if (vp !== null && !(vp > 0)) { $('ngMsg').textContent = 'Informe um preço maior que zero (ou apague para tirar o preço).'; return; }
+    pr.disabled = true;
+    try{ await rpc('compras_negociacao_preco', {p_ciclo: NG.ciclo.id, p_cdpro: +pr.dataset.ngpreco, p_cnpj: NG_FORN, p_preco: vp}); await negociacao();
+      $('ngMsg').textContent = vp === null ? 'Preço apagado.' : 'Preço lançado: ' + fmtR.format(vp) + '.'; }
+    catch(er){ falha(er); pr.disabled = false; }
+    return; }
   var f = e.target.closest('input[data-ngflag]'); if (!f) return;
   var tirar = f.checked, cn = f.dataset.cnpj || null, it = NG.itens.filter(function(i){ return i.cdpro === +f.dataset.ngflag; })[0];
   var fo = cn && it ? (it.cotacoes.filter(function(k){ return k.cnpj === cn; })[0] || {}).fornecedor : '';
@@ -1581,13 +1615,62 @@ $('linhasNg').addEventListener('click', function(e){
   var b = e.target.closest('button[data-ngmais]'); if (!b) return; var cd = +b.dataset.ngmais; NG_ABERTO[cd] = !NG_ABERTO[cd]; desenhaNegociacao();
 });
 ['ngBusca', 'ngMostrar', 'ngOrdem'].forEach(function(id){ $(id).addEventListener('input', desenhaNegociacao); });
+var NI_PROD = null, NI_BUSCA = [], NI_FORNS = null;
+function nomeForn(cn){ var f = (NG && NG.fornecedores || []).filter(function(x){ return x.cnpj === cn; })[0]; if (f) return f.fornecedor;
+  f = (NI_FORNS || []).filter(function(x){ return x.cnpj === cn; })[0]; return f ? (f.fantasia || f.razao || cn) : cnpjF(cn); }
+async function niCarregaForns(){
+  if (NI_FORNS) return;
+  NI_FORNS = await rpc('compras_listar_fornecedores') || [];
+  $('niForn').innerHTML = '<option value="">— aponte o fornecedor —</option><option value="*">Todos os fornecedores</option>'
+    + NI_FORNS.map(function(f){ return '<option value="' + esc(f.cnpj) + '">' + esc(f.fantasia || f.razao || f.cnpj) + '</option>'; }).join('');
+}
+function niDesenha(){
+  $('niRes').hidden = !NI_BUSCA.length;
+  $('niLinhas').innerHTML = NI_BUSCA.map(function(p){
+    return '<tr><td>' + p.cdpro + '</td><td class="desc">' + esc(p.descr) + '<div class="qsug">' + esc(p.fornecedor || 'sem fornecedor') + (+p.prcomn ? ' · ' + fmtR.format(p.prcomn) + '/' + esc(p.unida) : '') + '</div></td><td><button class="sec mini" data-niesc="' + p.cdpro + '">Escolher</button></td></tr>';
+  }).join('');
+  $('niEscolhido').innerHTML = NI_PROD ? 'Escolhido: <b>' + NI_PROD.cdpro + ' · ' + esc(NI_PROD.descr) + '</b> (' + esc(NI_PROD.unida || '') + ') <button class="sec mini" id="niLimpar">trocar</button>' : '';
+  $('niSemCod').hidden = !!NI_PROD;
+}
+$('ngIncluir').addEventListener('click', async function(){
+  var p = $('ngIncPainel'); p.hidden = !p.hidden; this.textContent = p.hidden ? '+ Incluir item' : '− Fechar inclusão';
+  if (!p.hidden) { try{ await niCarregaForns(); } catch(er){ falha(er); } if (NG_FORN) $('niForn').value = NG_FORN; $('niBusca').focus(); }
+});
+async function niBuscar(){
+  var q = $('niBusca').value.trim(); if (q.length < 2) { $('niMsg').textContent = 'Digite pelo menos 2 letras ou o código.'; return; }
+  $('niBuscar').disabled = true;
+  try{ NI_BUSCA = await rpc('compras_produtos_buscar', {p_q: q}) || []; niDesenha(); $('niMsg').textContent = NI_BUSCA.length ? '' : 'Nenhum produto encontrado: inclua como item sem código.'; }
+  catch(er){ falha(er); } finally{ $('niBuscar').disabled = false; }
+}
+$('niBuscar').addEventListener('click', niBuscar);
+$('niBusca').addEventListener('keydown', function(e){ if (e.key === 'Enter') niBuscar(); });
+$('ngIncPainel').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-niesc]');
+  if (b) { NI_PROD = NI_BUSCA.filter(function(p){ return p.cdpro === +b.dataset.niesc; })[0] || null; NI_BUSCA = []; niDesenha(); if (NI_PROD && +NI_PROD.qtd_sugerida && !$('niQtd').value) $('niQtd').value = String(NI_PROD.qtd_sugerida).replace('.', ','); $('niQtd').focus(); return; }
+  if (e.target.id === 'niLimpar') { NI_PROD = null; niDesenha(); $('niBusca').focus(); }
+});
+$('niIncluir').addEventListener('click', async function(){
+  var fo = $('niForn').value, q = lerNum($('niQtd').value), d = $('niDescr').value.trim();
+  if (!NI_PROD && !d) { $('niMsg').textContent = 'Escolha um produto do cadastro ou informe a descrição do item sem código.'; return; }
+  if (!(q > 0)) { $('niMsg').textContent = 'Informe a quantidade.'; return; }
+  if (!fo) { $('niMsg').textContent = 'Aponte o fornecedor (ou Todos os fornecedores).'; $('niForn').focus(); return; }
+  var b = this; b.disabled = true;
+  try{
+    await rpc('compras_negociacao_incluir', {p_ciclo: NG.ciclo.id, p_cdpro: NI_PROD ? NI_PROD.cdpro : null, p_descr: NI_PROD ? null : d, p_unida: NI_PROD ? null : $('niUnid').value.trim(), p_quantidade: q, p_cnpj: fo === '*' ? '' : fo});
+    var nome = NI_PROD ? NI_PROD.descr : d.toUpperCase();
+    NI_PROD = null; NI_BUSCA = []; $('niBusca').value = $('niDescr').value = $('niUnid').value = $('niQtd').value = ''; niDesenha();
+    if (fo !== '*') NG_FORN = fo;
+    await negociacao();
+    $('niMsg').textContent = nome + ' incluído' + (fo === '*' ? ' para todos os fornecedores.' : ': lance o preço na aba ' + nomeForn(fo) + '.');
+  } catch(er){ falha(er); } finally{ b.disabled = false; }
+});
 $('ngCiclo').addEventListener('change', function(){ NG_CICLO = +$('ngCiclo').value; NG_FORN = ''; NG_PCONF = false; negociacao(); });
 $('ngAtualizar').addEventListener('click', negociacao);
 var EMAIL_ST = {pendente:'na fila de envio', enviado:'enviado', sem_destinatario:'sem e-mail cadastrado para o fornecedor', erro:'erro no envio'};
 function abasNegociacao(c, pedidos){
   var fs = NG.fornecedores || [];
   $('ngAbas').hidden = !fs.length;
-  $('ngAbas').innerHTML = '<button role="tab" data-ngaba="" aria-selected="' + !NG_FORN + '">Todos os itens</button>' + fs.map(function(f){
+  $('ngAbas').innerHTML = '<button role="tab" data-ngaba="" aria-selected="' + !NG_FORN + '" title="Todos os itens do ciclo">MASTER</button>' + fs.map(function(f){
     var p = pedidos[f.cnpj];
     return '<button role="tab" data-ngaba="' + f.cnpj + '" aria-selected="' + (NG_FORN === f.cnpj) + '" class="' + (p ? 'fechado' : '') + '" title="' + esc(f.fornecedor) + ' · ' + cnpjF(f.cnpj) + (p ? ' · pedido fechado' : '') + '">'
       + (p ? '✓ ' : '') + esc(f.fornecedor) + ' <small>' + fmtI.format(p ? p.itens : f.itens) + ' · ' + fmtR.format(p ? p.total : f.total) + '</small></button>';
