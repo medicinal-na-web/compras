@@ -197,6 +197,7 @@
 #cmproot .ng-esc{font-weight:800; color:var(--neg)}
 #cmproot .ng-cots tr.esc td{background:var(--negbg)}
 #cmproot .ng-mais{font-size:12px; padding:2px 8px; border-radius:6px; background:var(--negbg); color:var(--neg); border:1px solid var(--neg)}
+#cmproot dialog.qdlg{border:1px solid var(--line); border-radius:12px; padding:16px; background:var(--card); color:var(--ink); width:min(420px, calc(100vw - 32px)); box-shadow:0 10px 40px rgba(0,0,0,.25)} #cmproot dialog.qdlg::backdrop{background:rgba(0,0,0,.35)} #cmproot dialog.qdlg textarea{width:100%; min-height:80px; box-sizing:border-box; font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink)} #cmproot .ng-qed{border:0; background:none; cursor:pointer; padding:0 3px; color:var(--brand2); font-size:13px}
 #cmproot .painel-incluir{border:1px dashed var(--brand2); border-radius:10px; padding:8px; display:flex; flex-direction:column; gap:8px; background:var(--bg)}
 #cmproot .painel-incluir .grade{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:8px; align-items:start}
 #cmproot #btnIncluir{white-space:nowrap; padding:5px 10px; font-size:12.5px}
@@ -582,7 +583,7 @@
     <div class="mini-kpis" id="ngKpis" hidden></div>
     <div class="ng-abas" id="ngAbas" role="tablist" aria-label="Pedido por fornecedor"></div>
     <div class="ng-pedido" id="ngPedido" hidden></div>
-    <div class="filtros base" style="grid-template-columns:minmax(200px,2fr) repeat(2,minmax(150px,1fr))">
+    <div id="ngFiltros" class="filtros base" style="grid-template-columns:minmax(200px,2fr) repeat(2,minmax(150px,1fr))">
       <div><label for="ngBusca">Buscar item ou fornecedor</label><input id="ngBusca" placeholder="ex.: pentravan, iberoquimica"></div>
       <div><label for="ngMostrar">Mostrar</label><select id="ngMostrar"><option value="cotados">Itens cotados</option><option value="todos">Todos os itens do ciclo</option><option value="sem">Sem cotação</option><option value="acima">Menor preço acima da referência</option><option value="tirados">Itens tirados</option></select></div>
       <div><label for="ngOrdem">Ordenar por</label><select id="ngOrdem"><option value="total">Maior valor</option><option value="economia">Maior economia</option><option value="descr">Alfabética</option><option value="cots">Mais cotações</option></select></div>
@@ -591,6 +592,30 @@
       <th>Cód.</th><th>Descrição</th><th>Lista</th><th class="r">Quantidade</th><th class="r" title="Consumo físico dos últimos 90 dias (FórmulaCerta). Serve para avaliar a quantidade mínima: se o estoque atual mais a compra não forem consumidos até a validade do lote, aparece o aviso &quot;vence&quot;.">Consumo 90d</th><th class="r" title="Último preço de compra (FórmulaCerta)">Preço ref.</th><th class="r">Cotações</th>
       <th class="r">Menor preço</th><th>Fornecedor do menor preço</th><th>Escolhido</th><th class="r" title="Preço escolhido × maior entre a quantidade pedida e a mínima do fornecedor">Total</th><th class="r" title="Diferença do preço escolhido para o preço de referência">vs ref.</th><th class="flag" title="Marcado = item tirado para todos: nenhum fornecedor que cotou poderá fechá-lo. Desmarque para voltar.">Tirar</th><th></th>
     </tr></thead><tbody id="linhasNg"></tbody></table></div>
+    <dialog class="qdlg" id="ngQtdDlg" aria-labelledby="ngQtdTit">
+      <h3 id="ngQtdTit" style="margin:0 0 4px; font-size:15px">Alterar quantidade</h3>
+      <p class="qsug" id="ngQtdInfo" style="margin:0 0 10px"></p>
+      <div class="acform" style="grid-template-columns:1fr">
+        <div><label for="ngQtdNova">Nova quantidade</label><input id="ngQtdNova" inputmode="decimal"></div>
+        <div><label for="ngQtdMotivo">Justificativa (obrigatória)</label><textarea id="ngQtdMotivo" placeholder="ex.: fornecedor só vende múltiplos de 500 g; consumo subiu no último mês"></textarea></div>
+      </div>
+      <p class="msg e" id="ngQtdMsg" role="status" style="min-height:1em"></p>
+      <div class="row" style="justify-content:flex-end; gap:8px"><button class="sec" id="ngQtdCancelar">Cancelar</button><button id="ngQtdSalvar">Salvar quantidade</button></div>
+    </dialog>
+    <div id="ngConsulta" hidden>
+      <div class="filtros base" style="grid-template-columns:minmax(200px,2fr) minmax(200px,2fr) minmax(150px,1fr) auto; align-items:end">
+        <div><label for="cnForn">Fornecedor</label><select id="cnForn"><option value="">— qualquer fornecedor —</option></select></div>
+        <div><label for="cnBusca">Produto (código ou parte da descrição)</label><input id="cnBusca" placeholder="ex.: vitamina, 13882"></div>
+        <div><label for="cnOrdem">Ordenar por</label><select id="cnOrdem"><option value="lotes">Mais entregas do fornecedor</option><option value="cotacoes">Mais cotações no portal</option><option value="entrada">Entrada mais recente</option><option value="consumo">Maior consumo 90d</option><option value="descr">Alfabética</option></select></div>
+        <div><button id="cnConsultar">Consultar</button></div>
+      </div>
+      <p class="qsug" id="cnInfo" style="margin:4px 0">Escolha um fornecedor para ver os itens que ele mais entregou (lotes recebidos no FórmulaCerta nos últimos 3 anos) e cotou no portal, ou busque um produto para ver quem fornece.</p>
+      <div class="tw" id="twCn" style="max-height:calc(100dvh - var(--hdr, 130px) - 360px)"><table class="tbl"><thead><tr>
+        <th>Cód.</th><th>Descrição</th><th class="r" title="Lotes recebidos deste fornecedor nos últimos 3 anos (FórmulaCerta)">Entregas 3 anos</th><th title="Última entrada deste fornecedor">Última entrada</th>
+        <th class="r" title="Cotações no portal (deste fornecedor, se escolhido)">Cotações portal</th><th title="Última cotação no portal">Última cotação</th><th class="r" title="Último preço de compra (FórmulaCerta)">Preço ref.</th>
+        <th class="r">Estoque</th><th class="r">Consumo 90d</th><th>Fornecedores (entregas em 3 anos)</th><th>Ciclo</th>
+      </tr></thead><tbody id="linhasCn"></tbody></table></div>
+    </div>
     <h3 style="font-size:14px" hidden>Pedido por fornecedor (pela escolha de cada item)</h3>
     <div class="tw" style="max-height:220px" hidden><table class="tbl"><thead><tr>
       <th>Fornecedor</th><th class="r">Itens cotados</th><th class="r">Com o menor preço</th><th class="r">Itens escolhidos</th><th class="r">Valor do pedido</th><th>Última atualização</th>
@@ -860,6 +885,7 @@ var fmtN = new Intl.NumberFormat('pt-BR', {maximumFractionDigits:2});
 var fmtI = new Intl.NumberFormat('pt-BR', {maximumFractionDigits:0});
 var fmtM = function(v){ return v > 0 && v < 1 ? new Intl.NumberFormat('pt-BR', {maximumSignificantDigits:2}).format(v) : fmtN.format(v); };
 var fmtR = new Intl.NumberFormat('pt-BR', {style:'currency', currency:'BRL'});
+var fmtR4 = new Intl.NumberFormat('pt-BR', {style:'currency', currency:'BRL', minimumFractionDigits:2, maximumFractionDigits:4});
 var fmtP = new Intl.NumberFormat('pt-BR', {style:'percent', minimumFractionDigits:1, maximumFractionDigits:1});
 var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
 var fmtDia = function(d){ var m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : '–'; };
@@ -1447,7 +1473,7 @@ setInterval(function(){
 
 
 /* ---------------- negociação (cotações recebidas) ---------------- */
-var NG = null, NG_CICLO = null, NG_ABERTO = {}, NG_FORN = '', NG_PCONF = false;
+var NG = null, NG_CICLO = null, NG_ABERTO = {}, NG_FORN = '', NG_PCONF = false, NG_CONS = false;
 async function negociacao(){
   $('ngMsg').textContent = 'Carregando…';
   try{ NG = await rpc('compras_negociacao', NG_CICLO ? {p_ciclo: NG_CICLO} : {}); $('ngMsg').textContent = ''; }
@@ -1519,7 +1545,8 @@ function desenhaNegociacao(){
     var ke = e ? i.cotacoes.filter(function(k){ return k.cnpj === e.cnpj; })[0] : null;
     var linha = '<tr class="ng-item' + (i.lista && i.lista <= 3 ? ' l' + i.lista : '') + (i.tirado_todos ? ' inativo' : '') + '" data-ng="' + i.cdpro + '"><td>' + (i.avulso ? '<span class="chip">não cadastrado</span>' : i.cdpro) + '</td>'
       + '<td class="desc">' + esc(i.descr) + (i.cnpj_alvo != null ? ' <span class="chip man" title="Incluído na negociação: o preço é lançado pelo comprador na aba do fornecedor">incluído · ' + (i.cnpj_alvo ? esc(nomeForn(i.cnpj_alvo)) : 'todos') + '</span>' : '') + '</td><td>' + importancia(i.lista) + '</td>'
-      + '<td class="r">' + fmtI.format(i.quantidade) + ' ' + esc(i.unida || '') + '</td><td class="r" title="Estoque atual (F1 + F2): ' + fmtC(i.estoque) + ' ' + esc(i.unida || '') + '">' + (i.consumo_90d != null ? fmtC(i.consumo_90d) + ' ' + esc(i.unida || '') : '–') + '</td><td class="r">' + (ref ? fmtR.format(ref) : '–') + '</td>'
+      + '<td class="r">' + fmtI.format(i.quantidade) + ' ' + esc(i.unida || '') + (i.pedido_fechado ? '' : '<button class="ng-qed" data-ngqtd="' + i.cdpro + '" title="Alterar a quantidade (com justificativa)" aria-label="Alterar a quantidade de ' + esc(i.descr) + '">✎</button>')
+        + (i.qtd_ajuste ? '<div><span class="chip warn" title="De ' + fmtI.format(i.qtd_ajuste.de) + ' para ' + fmtI.format(i.qtd_ajuste.para) + ' por ' + esc(i.qtd_ajuste.por) + ' em ' + dataHora(i.qtd_ajuste.em) + ': ' + esc(i.qtd_ajuste.motivo) + '">ajustada</span></div>' : '') + '</td><td class="r" title="Estoque atual (F1 + F2): ' + fmtC(i.estoque) + ' ' + esc(i.unida || '') + '">' + (i.consumo_90d != null ? fmtC(i.consumo_90d) + ' ' + esc(i.unida || '') : '–') + '</td><td class="r">' + (ref ? fmtR.format(ref) : '–') + '</td>'
       + '<td class="r">' + (i.n_cot ? fmtI.format(i.n_cot) : '<span class="chip warn">nenhuma</span>') + '</td>'
       + '<td class="r ng-menor">' + (NG_FORN && i.cnpj_alvo != null && (i.cnpj_alvo === '' || i.cnpj_alvo === NG_FORN) && !i.pedido_fechado
           ? '<input class="ng-preco" data-ngpreco="' + i.cdpro + '" inputmode="decimal" value="' + ((i.cotacoes.filter(function(k){ return k.cnpj === NG_FORN; })[0] || {}).preco != null ? String(i.cotacoes.filter(function(k){ return k.cnpj === NG_FORN; })[0].preco).replace('.', ',') : '') + '" placeholder="R$ / ' + esc(i.unida || 'un') + '" title="Preço deste fornecedor (lançado pelo comprador)" aria-label="Preço de ' + esc(i.descr) + '">'
@@ -1607,6 +1634,11 @@ $('ngFechar').addEventListener('click', async function(){
 });
 $('linhasNg').addEventListener('click', function(e){
   var v = e.target.closest('button[data-ngvolta]'); if (v) { ngEscolher(+v.dataset.ngvolta, null); return; }
+  var qb = e.target.closest('button[data-ngqtd]');
+  if (qb) { var iq = NG.itens.filter(function(i){ return i.cdpro === +qb.dataset.ngqtd; })[0]; if (!iq) return;
+    NG_QTD = iq; $('ngQtdInfo').innerHTML = '<b>' + esc(iq.descr) + '</b> · hoje ' + fmtI.format(iq.quantidade) + ' ' + esc(iq.unida || '') + (iq.consumo_90d != null ? ' · consumo 90d ' + fmtI.format(iq.consumo_90d) + ' ' + esc(iq.unida || '') : '') + (iq.escolhido && iq.escolhido.qtd_min ? ' · mínimo do fornecedor ' + fmtI.format(iq.escolhido.qtd_min) : '');
+    $('ngQtdNova').value = String(iq.quantidade).replace('.', ','); $('ngQtdMotivo').value = ''; $('ngQtdMsg').textContent = '';
+    $('ngQtdDlg').showModal(); $('ngQtdNova').select(); return; }
   var w = e.target.closest('button[data-ngvoltar]');
   if (w) { var cw = +w.dataset.ngvoltar, iw = NG.itens.filter(function(i){ return i.cdpro === cw; })[0]; w.disabled = true;
     rpc('compras_negociacao_tirar', {p_ciclo: NG.ciclo.id, p_cdpro: cw, p_cnpj: null, p_tirar: false}).then(negociacao)
@@ -1615,6 +1647,18 @@ $('linhasNg').addEventListener('click', function(e){
   var b = e.target.closest('button[data-ngmais]'); if (!b) return; var cd = +b.dataset.ngmais; NG_ABERTO[cd] = !NG_ABERTO[cd]; desenhaNegociacao();
 });
 ['ngBusca', 'ngMostrar', 'ngOrdem'].forEach(function(id){ $(id).addEventListener('input', desenhaNegociacao); });
+var NG_QTD = null;
+$('ngQtdCancelar').addEventListener('click', function(){ $('ngQtdDlg').close(); });
+$('ngQtdSalvar').addEventListener('click', async function(){
+  var q = lerNum($('ngQtdNova').value), m = $('ngQtdMotivo').value.trim();
+  if (!(q > 0)) { $('ngQtdMsg').textContent = 'Informe uma quantidade maior que zero.'; return; }
+  if (m.length < 5) { $('ngQtdMsg').textContent = 'Escreva a justificativa.'; $('ngQtdMotivo').focus(); return; }
+  if (!NG_QTD) return;
+  var b = this; b.disabled = true;
+  try{ var r = await rpc('compras_negociacao_quantidade', {p_ciclo: NG.ciclo.id, p_cdpro: NG_QTD.cdpro, p_quantidade: q, p_motivo: m});
+    $('ngQtdDlg').close(); await negociacao(); $('ngMsg').textContent = NG_QTD.descr + ': quantidade de ' + fmtI.format(r.de) + ' para ' + fmtI.format(r.para) + '.'; }
+  catch(er){ $('ngQtdMsg').textContent = (er && er.message) || 'Não foi possível salvar.'; } finally{ b.disabled = false; }
+});
 var NI_PROD = null, NI_BUSCA = [], NI_FORNS = null;
 function nomeForn(cn){ var f = (NG && NG.fornecedores || []).filter(function(x){ return x.cnpj === cn; })[0]; if (f) return f.fornecedor;
   f = (NI_FORNS || []).filter(function(x){ return x.cnpj === cn; })[0]; return f ? (f.fantasia || f.razao || cn) : cnpjF(cn); }
@@ -1669,14 +1713,16 @@ $('ngAtualizar').addEventListener('click', negociacao);
 var EMAIL_ST = {pendente:'na fila de envio', enviado:'enviado', sem_destinatario:'sem e-mail cadastrado para o fornecedor', erro:'erro no envio'};
 function abasNegociacao(c, pedidos){
   var fs = NG.fornecedores || [];
-  $('ngAbas').hidden = !fs.length;
-  $('ngAbas').innerHTML = '<button role="tab" data-ngaba="" aria-selected="' + !NG_FORN + '" title="Todos os itens do ciclo">MASTER</button>' + fs.map(function(f){
+  $('ngAbas').hidden = false;
+  $('ngFiltros').hidden = $('twNg').hidden = NG_CONS; $('ngConsulta').hidden = !NG_CONS;
+  $('ngAbas').innerHTML = '<button role="tab" data-ngaba="" aria-selected="' + (!NG_FORN && !NG_CONS) + '" title="Todos os itens do ciclo">MASTER</button>'
+    + '<button role="tab" data-ngaba="__cons" aria-selected="' + NG_CONS + '" class="cons" title="Consulta à base: itens por fornecedor, entregas, cotações, estoque e consumo">CONSULTA</button>' + fs.map(function(f){
     var p = pedidos[f.cnpj];
-    return '<button role="tab" data-ngaba="' + f.cnpj + '" aria-selected="' + (NG_FORN === f.cnpj) + '" class="' + (p ? 'fechado' : '') + '" title="' + esc(f.fornecedor) + ' · ' + cnpjF(f.cnpj) + (p ? ' · pedido fechado' : '') + '">'
+    return '<button role="tab" data-ngaba="' + f.cnpj + '" aria-selected="' + (!NG_CONS && NG_FORN === f.cnpj) + '" class="' + (p ? 'fechado' : '') + '" title="' + esc(f.fornecedor) + ' · ' + cnpjF(f.cnpj) + (p ? ' · pedido fechado' : '') + '">'
       + (p ? '✓ ' : '') + esc(f.fornecedor) + ' <small>' + fmtI.format(p ? p.itens : f.itens) + ' · ' + fmtR.format(p ? p.total : f.total) + '</small></button>';
   }).join('');
   var b = $('ngPedido');
-  if (!NG_FORN) { b.hidden = true; b.innerHTML = ''; return; }
+  if (!NG_FORN || NG_CONS) { b.hidden = true; b.innerHTML = ''; return; }
   var f = fs.filter(function(x){ return x.cnpj === NG_FORN; })[0], p = pedidos[NG_FORN];
   b.hidden = false; b.classList.toggle('fechado', !!p);
   if (p) {
@@ -1691,8 +1737,45 @@ function abasNegociacao(c, pedidos){
 }
 $('ngAbas').addEventListener('click', function(e){
   var t = e.target.closest('button[data-ngaba]'); if (!t) return;
-  NG_FORN = t.dataset.ngaba; NG_PCONF = false; desenhaNegociacao();
+  if (t.dataset.ngaba === '__cons') { NG_CONS = true; NG_PCONF = false; desenhaNegociacao(); cnPreparar(); return; }
+  NG_CONS = false; NG_FORN = t.dataset.ngaba; NG_PCONF = false; desenhaNegociacao();
 });
+var CN = [];
+async function cnPreparar(){
+  try{ await niCarregaForns(); } catch(er){ falha(er); return; }
+  if ($('cnForn').options.length <= 1) $('cnForn').innerHTML = '<option value="">— qualquer fornecedor —</option>'
+    + NI_FORNS.map(function(f){ return '<option value="' + esc(f.cnpj) + '">' + esc(f.fantasia || f.razao || f.cnpj) + ' · ' + cnpjF(f.cnpj) + '</option>'; }).join('');
+}
+function cnDesenha(){
+  var o = $('cnOrdem').value, l = CN.slice(), cn = $('cnForn').value;
+  l.sort(function(a, b){
+    if (o === 'cotacoes') return b.cotacoes - a.cotacoes || (b.lotes || 0) - (a.lotes || 0);
+    if (o === 'entrada') return String(b.ultima_entrada || '').localeCompare(String(a.ultima_entrada || ''));
+    if (o === 'consumo') return (+b.consumo_90d || 0) - (+a.consumo_90d || 0);
+    if (o === 'descr') return chaveNome(a.descr).localeCompare(chaveNome(b.descr), 'pt-BR');
+    return (b.lotes || 0) - (a.lotes || 0) || b.cotacoes - a.cotacoes;
+  });
+  var un = function(i){ return ' ' + esc(i.unida || ''); }, num = function(v){ v = +v || 0; return v > 0 && v < 10 ? String(Math.round(v * 100) / 100).replace('.', ',') : fmtI.format(v); };
+  $('linhasCn').innerHTML = l.map(function(i){ var u = i.ultima_cot;
+    return '<tr class="' + (i.lista && i.lista <= 3 ? 'l' + i.lista : '') + '"><td>' + i.cdpro + '</td><td class="desc">' + esc(i.descr) + (i.situa !== 'A' ? ' <span class="chip">inativo</span>' : '') + (i.habitual ? '<div class="qsug">habitual: ' + esc(i.habitual) + '</div>' : '') + '</td>'
+      + '<td class="r">' + (cn ? (i.lotes ? fmtI.format(i.lotes) : '–') : '<span class="mut">escolha o fornecedor</span>') + '</td><td>' + (i.ultima_entrada ? fmtDia(i.ultima_entrada) : '–') + '</td>'
+      + '<td class="r">' + (i.cotacoes ? fmtI.format(i.cotacoes) : '–') + '</td><td>' + (u ? fmtR4.format(u.preco) + '<div class="qsug">' + (cn ? '' : esc(u.fornecedor) + ' · ') + 'ciclo ' + u.ciclo + ' · ' + fmtDia(String(u.em).slice(0, 10)) + '</div>' : '–') + '</td>'
+      + '<td class="r">' + (+i.preco_ref ? fmtR4.format(i.preco_ref) : '–') + '</td><td class="r">' + num(i.estoque) + un(i) + '</td><td class="r">' + (i.consumo_90d != null ? num(i.consumo_90d) + un(i) : '–') + '</td>'
+      + '<td class="qsug" style="max-width:260px">' + esc(i.fornecedores || '–') + '</td><td>' + (i.no_ciclo ? '<span class="chip ok">no ciclo</span>' : '') + '</td></tr>';
+  }).join('') || '<tr><td colspan="11" class="mut">Nada encontrado.</td></tr>';
+}
+async function cnConsultar(){
+  var cn = $('cnForn').value, q = $('cnBusca').value.trim();
+  if (!cn && q.length < 2) { $('cnInfo').textContent = 'Escolha um fornecedor ou digite pelo menos 2 letras do produto.'; return; }
+  $('cnConsultar').disabled = true; $('cnInfo').textContent = 'Consultando…';
+  try{ CN = await rpc('compras_consulta', {p_cnpj: cn || null, p_q: q || null}) || []; cnDesenha();
+    $('cnInfo').textContent = fmtI.format(CN.length) + (CN.length === 1 ? ' produto' : ' produtos') + (CN.length >= 500 ? ' (mostrando os 500 primeiros; refine a busca)' : '') + (cn ? ' de ' + $('cnForn').selectedOptions[0].textContent.split(' · ')[0] : '') + '. Entregas = lotes recebidos no FórmulaCerta nos últimos 3 anos.'; }
+  catch(er){ falha(er); $('cnInfo').textContent = ''; } finally{ $('cnConsultar').disabled = false; }
+}
+$('cnConsultar').addEventListener('click', cnConsultar);
+$('cnBusca').addEventListener('keydown', function(e){ if (e.key === 'Enter') cnConsultar(); });
+$('cnForn').addEventListener('change', cnConsultar);
+$('cnOrdem').addEventListener('change', cnDesenha);
 $('ngPedido').addEventListener('click', async function(e){
   var t = e.target.closest('button'); if (!t || !NG || !NG.ciclo) return;
   if (t.id === 'ngFecharPedido') {
