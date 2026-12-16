@@ -110,6 +110,8 @@
 #cmproot tr.ajust .qed{border-color:var(--brand2); box-shadow:0 0 0 1px var(--brand2)}
 #cmproot tr.ajust .qed input{color:var(--brand)}
 #cmproot button.perigo{color:var(--err)}
+#cmproot button.jc{background:var(--err); color:#fff; border-color:var(--err); font-weight:700; font-size:11px; padding:4px 8px; border-radius:8px; margin-top:4px; white-space:nowrap}
+#cmproot .jc-termo{display:flex; gap:8px; align-items:flex-start; background:var(--errbg); color:var(--err); padding:10px; border-radius:8px; font-size:13px; line-height:1.4; cursor:pointer} #cmproot .jc-termo input{margin-top:2px; width:16px; height:16px; accent-color:var(--err); flex:none}
 #cmproot .aviso{background:var(--soft); border-radius:10px; padding:8px 12px; font-size:13px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center}
 #cmproot .aviso select{width:auto}
 #cmproot.sem-int #tbl tr > :nth-child(n+3):nth-child(-n+8){display:none}
@@ -585,7 +587,7 @@
     <div class="ng-pedido" id="ngPedido" hidden></div>
     <div id="ngFiltros" class="filtros base" style="grid-template-columns:minmax(200px,2fr) repeat(2,minmax(150px,1fr))">
       <div><label for="ngBusca">Buscar item ou fornecedor</label><input id="ngBusca" placeholder="ex.: pentravan, iberoquimica"></div>
-      <div><label for="ngMostrar">Mostrar</label><select id="ngMostrar"><option value="cotados">Itens cotados</option><option value="todos">Todos os itens do ciclo</option><option value="sem">Sem cotação</option><option value="acima">Menor preço acima da referência</option><option value="tirados">Itens tirados</option></select></div>
+      <div><label for="ngMostrar">Mostrar</label><select id="ngMostrar"><option value="cotados">Itens cotados</option><option value="todos">Todos os itens do ciclo</option><option value="sem">Sem cotação</option><option value="acima">Menor preço acima da referência</option><option value="justificar">Compras a justificar (&gt; 10% da ref.)</option><option value="tirados">Itens tirados</option></select></div>
       <div><label for="ngOrdem">Ordenar por</label><select id="ngOrdem"><option value="total">Maior valor</option><option value="economia">Maior economia</option><option value="descr">Alfabética</option><option value="cots">Mais cotações</option></select></div>
     </div>
     <div class="tw" id="twNg" style="max-height:calc(100dvh - var(--hdr, 130px) - 330px)"><table class="tbl"><thead><tr>
@@ -601,6 +603,14 @@
       </div>
       <p class="msg e" id="ngQtdMsg" role="status" style="min-height:1em"></p>
       <div class="row" style="justify-content:flex-end; gap:8px"><button class="sec" id="ngQtdCancelar">Cancelar</button><button id="ngQtdSalvar">Salvar quantidade</button></div>
+    </dialog>
+    <dialog class="qdlg" id="jcDlg" aria-labelledby="jcTit">
+      <h3 id="jcTit" style="margin:0 0 4px; font-size:15px; color:var(--err)">Justificar compra</h3>
+      <p class="qsug" id="jcInfo" style="margin:0 0 10px"></p>
+      <label class="jc-termo" id="jcTermoBox"><input type="checkbox" id="jcCiente"><span id="jcTermo"></span></label>
+      <div class="acform" style="grid-template-columns:1fr; margin-top:10px"><div><label for="jcTexto" id="jcTextoLbl">Justificativa (obrigatória)</label><textarea id="jcTexto" placeholder="ex.: único fornecedor com o produto em estoque; risco de ruptura; preço de referência desatualizado"></textarea></div></div>
+      <p class="msg e" id="jcMsg" role="status" style="min-height:1em"></p>
+      <div class="row" style="justify-content:flex-end; gap:8px"><button class="sec" id="jcCancelar">Cancelar</button><button id="jcSalvar">Justificar compra</button></div>
     </dialog>
     <dialog class="qdlg" id="cnReabDlg" aria-labelledby="cnReabTit">
       <h3 id="cnReabTit" style="margin:0 0 4px; font-size:15px">Cotação travada</h3>
@@ -1512,7 +1522,7 @@ function desenhaNegociacao(){
   $('ngKpis').innerHTML = [['Itens cotados', fmtI.format(cot.length) + ' de ' + fmtI.format(its.length)], ['Valor do pedido (escolhas)', fmtR.format(totEsc)],
     ['Pelo menor preço', fmtR.format(totMenor)], ['Pelo preço de referência', fmtR.format(totRef)],
     ['Economia', (eco >= 0 ? '' : '−') + fmtR.format(Math.abs(eco)) + (totRef ? ' (' + fmtP.format(eco / totRef) + ')' : '')],
-    ['Escolhas fora do menor preço', fmtI.format(nMan)], ['Sem cotação', fmtI.format(its.length - cot.length)]]
+    ['Escolhas fora do menor preço', fmtI.format(nMan)], ['Compras a justificar', its.filter(function(i){ return i.justificar && !i.pedido_fechado; }).length ? '<span class="eco-neg">' + fmtI.format(its.filter(function(i){ return i.justificar && !i.pedido_fechado; }).length) + '</span>' : '0'], ['Sem cotação', fmtI.format(its.length - cot.length)]]
     .map(function(k){ return '<div class="kpi"><small>' + k[0] + '</small><b>' + k[1] + '</b></div>'; }).join('');
   var q = $('ngBusca').value.trim().toLowerCase(), mo = $('ngMostrar').value, or = $('ngOrdem').value;
   var ecoItem = function(i){ return i.escolhido && +i.preco_ref ? (+i.preco_ref - +i.escolhido.preco) * +i.quantidade : 0; };
@@ -1524,6 +1534,7 @@ function desenhaNegociacao(){
     if (mo === 'tirados') { if (!(i.tirado_todos || (i.cotacoes || []).some(function(k){ return k.tirado; }))) return false; }
     if (mo === 'cotados' && !i.menor && !(i.tirado_todos && i.cotacoes.length) && i.cnpj_alvo == null) return false;
     if (mo === 'sem' && (i.menor || i.tirado_todos)) return false;
+    if (mo === 'justificar' && !i.justificar) return false;
     if (mo === 'acima' && !(i.escolhido && +i.preco_ref && +i.escolhido.preco > +i.preco_ref)) return false;
     return !q || (String(i.cdpro) + ' ' + i.descr + ' ' + (i.cotacoes || []).map(function(k){ return k.fornecedor; }).join(' ')).toLowerCase().indexOf(q) >= 0;
   });
@@ -1562,7 +1573,9 @@ function desenhaNegociacao(){
           : (m ? fmtR.format(m.preco) : '–')) + '</td><td class="ng-forn">' + (m ? esc(m.fornecedor) : '') + '</td>'
       + '<td>' + (e ? (i.escolha_manual ? '<span class="ng-esc">' + esc(e.fornecedor) + ' · ' + fmtR.format(e.preco) + '</span> <span class="chip" title="Escolhido pelo comprador no lugar do menor preço">escolha manual</span>' : '<span class="mut">menor preço</span>') + (e.qtd_min && +e.qtd_min > +i.quantidade ? '<div class="qsug">mínimo ' + fmtI.format(e.qtd_min) + ' ' + esc(i.unida || '') + ' · ' + (ke && ke.validade ? 'validade ' + fmtDia(ke.validade) : '<span class="chip warn">sem validade</span>') + '</div>' : '') + (vencChip(i, ke) ? '<div>' + vencChip(i, ke) + '</div>' : '') : '') + '</td>'
       + '<td class="r">' + (e ? fmtR.format(e.total) : '–') + (i.pedido_fechado ? '<div><span class="chip ok" title="Pedido fechado com este fornecedor">pedido fechado</span></div>' : '') + '</td>'
-      + '<td class="r">' + (dif == null ? '–' : '<span class="' + (dif <= 0 ? 'eco-pos' : 'eco-neg') + '">' + (dif > 0 ? '+' : '') + fmtP.format(dif) + '</span>') + '</td>'
+      + '<td class="r">' + (dif == null ? '–' : '<span class="' + (dif <= 0 ? 'eco-pos' : 'eco-neg') + '">' + (dif > 0 ? '+' : '') + fmtP.format(dif) + '</span>')
+        + (i.justificar && !i.pedido_fechado ? '<div><button class="jc" data-ngjust="' + i.cdpro + '" title="Preço escolhido mais de 10% acima da referência: justifique para poder fechar o pedido">JUSTIFICAR COMPRA</button></div>'
+          : (!i.justificar && i.justificativa && e && dif > 0.10 ? '<div><span class="chip ok" title="' + esc((i.justificativa.ciente ? 'Termo de ciência aceito. ' : '') + i.justificativa.texto + ' (' + i.justificativa.por + ', ' + dataHora(i.justificativa.em) + ')') + '">justificada</span></div>' : '')) + '</td>'
       + '<td class="flag"><label class="sel" title="' + (i.pedido_fechado ? 'Item de pedido já fechado: reabra o pedido para tirar.' : i.tirado_todos ? 'Tirado para todos: nenhum fornecedor fecha este item. Desmarque para voltar.' : 'Marque para tirar para todos: nenhum fornecedor que cotou poderá fechar este item.') + '"><input type="checkbox" data-ngflag="' + i.cdpro + '"' + (i.tirado_todos ? ' checked' : '') + (i.pedido_fechado ? ' disabled' : '') + ' aria-label="Tirar para todos: ' + esc(i.descr) + '"></label></td>'
       + '<td class="ng-acoes">' + (nc > 1 && !i.tirado_todos ? '<button class="ng-mais" data-ngmais="' + i.cdpro + '" title="Ver as cotações, escolher outro fornecedor ou tirar um fornecedor">' + (aberto ? '− fechar' : '+ ' + nc + (nc === 1 ? ' cotação' : ' cotações')) + '</button>' : '') + (i.tirado_todos && !i.pedido_fechado ? '<button class="ng-voltar" data-ngvoltar="' + i.cdpro + '" title="Desfaz o Tirar: o item volta para a negociação com as cotações recebidas">↩ voltar item</button>' : '') + '</td></tr>';
     if (aberto && i.cotacoes.length > 1 && !i.tirado_todos) linha += '<tr class="ng-det"><td colspan="14"><table class="ng-cots"><tr><th></th><th>#</th><th>Fornecedor</th><th>Preço</th><th>Qtd. mínima</th><th>Validade do lote</th><th>Total</th><th>Lances</th><th>Atualizado</th><th class="flag" title="Marcado = item tirado para este fornecedor: não pode ser comprado dele neste ciclo. Desmarque para voltar.">Tirar</th></tr>'
@@ -1595,7 +1608,7 @@ async function painel(){
   $('pnKpis').innerHTML = [['Itens cotados', fmtI.format(cot.length) + ' de ' + fmtI.format(its.length)], ['Fornecedores que cotaram', fmtI.format(fornCot)],
     ['Valor do pedido (escolhas)', fmtR.format(totEsc)], ['Pelo menor preço', fmtR.format(totMenor)], ['Pelo preço de referência', fmtR.format(totRef)],
     ['Economia', (eco >= 0 ? '' : '−') + fmtR.format(Math.abs(eco)) + (totRef ? ' (' + fmtP.format(eco / totRef) + ')' : '')],
-    ['Escolhas fora do menor preço', fmtI.format(nMan)], ['Sem cotação', fmtI.format(sem.length)], ['Listas 1 e 2 sem cotação', fmtI.format(sem12.length)]]
+    ['Escolhas fora do menor preço', fmtI.format(nMan)], ['Compras a justificar', its.filter(function(i){ return i.justificar && !i.pedido_fechado; }).length ? '<span class="eco-neg">' + fmtI.format(its.filter(function(i){ return i.justificar && !i.pedido_fechado; }).length) + '</span>' : '0'], ['Sem cotação', fmtI.format(sem.length)], ['Listas 1 e 2 sem cotação', fmtI.format(sem12.length)]]
     .concat(tirados ? [['Tirados para todos', fmtI.format(tirados)]] : [])
     .concat((function(){ var n = 0; NG.itens.forEach(function(i){ (i.cotacoes || []).forEach(function(k){ if (k.rascunho) n++; }); }); return n ? [['Preços em rascunho', fmtI.format(n)]] : []; })())
     .map(function(k){ return '<div class="kpi"><small>' + k[0] + '</small><b>' + k[1] + '</b></div>'; }).join('');
@@ -1650,6 +1663,15 @@ $('ngFechar').addEventListener('click', async function(){
 });
 $('linhasNg').addEventListener('click', function(e){
   var v = e.target.closest('button[data-ngvolta]'); if (v) { ngEscolher(+v.dataset.ngvolta, null); return; }
+  var jb = e.target.closest('button[data-ngjust]');
+  if (jb) { var ij = NG.itens.filter(function(i){ return i.cdpro === +jb.dataset.ngjust; })[0]; if (!ij || !ij.escolhido) return;
+    NG_JC = ij; var l12 = ij.lista === 1 || ij.lista === 2, ref = +ij.preco_ref, pr = +ij.escolhido.preco;
+    $('jcInfo').innerHTML = '<b>' + esc(ij.descr) + '</b>' + (ij.lista ? ' · lista ' + ij.lista : '') + '<br>' + esc(ij.escolhido.fornecedor) + ': ' + fmtR4.format(pr) + ' por ' + esc(ij.unida || 'un') + ' · referência ' + fmtR4.format(ref)
+      + ' · <b style="color:var(--err)">aumento de ' + fmtP.format(pr / ref - 1) + '</b> · total ' + fmtR.format(ij.escolhido.total);
+    $('jcTermoBox').hidden = !l12; $('jcCiente').checked = false;
+    $('jcTermo').textContent = 'Estou ciente da responsabilidade que assumo ao comprar um produto lista ' + ij.lista + ' com aumento de ' + fmtP.format(pr / ref - 1) + ' sobre o preço de referência, e do impacto que essa compra vai causar no custo e no preço dos produtos.';
+    $('jcTextoLbl').textContent = l12 ? 'Complemente a justificativa (obrigatório)' : 'Justificativa (obrigatória)';
+    $('jcTexto').value = ''; $('jcMsg').textContent = ''; $('jcDlg').showModal(); (l12 ? $('jcCiente') : $('jcTexto')).focus(); return; }
   var qb = e.target.closest('button[data-ngqtd]');
   if (qb) { var iq = NG.itens.filter(function(i){ return i.cdpro === +qb.dataset.ngqtd; })[0]; if (!iq) return;
     NG_QTD = iq; $('ngQtdInfo').innerHTML = '<b>' + esc(iq.descr) + '</b> · hoje ' + fmtI.format(iq.quantidade) + ' ' + esc(iq.unida || '') + (iq.consumo_90d != null ? ' · consumo 90d ' + fmtI.format(iq.consumo_90d) + ' ' + esc(iq.unida || '') : '') + (iq.escolhido && iq.escolhido.qtd_min ? ' · mínimo do fornecedor ' + fmtI.format(iq.escolhido.qtd_min) : '');
@@ -1663,7 +1685,17 @@ $('linhasNg').addEventListener('click', function(e){
   var b = e.target.closest('button[data-ngmais]'); if (!b) return; var cd = +b.dataset.ngmais; NG_ABERTO[cd] = !NG_ABERTO[cd]; desenhaNegociacao();
 });
 ['ngBusca', 'ngMostrar', 'ngOrdem'].forEach(function(id){ $(id).addEventListener('input', desenhaNegociacao); });
-var NG_QTD = null;
+var NG_QTD = null, NG_JC = null;
+$('jcCancelar').addEventListener('click', function(){ $('jcDlg').close(); });
+$('jcSalvar').addEventListener('click', async function(){
+  if (!NG_JC) return; var l12 = NG_JC.lista === 1 || NG_JC.lista === 2, t = $('jcTexto').value.trim();
+  if (l12 && !$('jcCiente').checked) { $('jcMsg').textContent = 'Marque o termo de ciência para continuar.'; $('jcCiente').focus(); return; }
+  if (t.length < 10) { $('jcMsg').textContent = 'Escreva a justificativa (mínimo de 10 caracteres).'; $('jcTexto').focus(); return; }
+  var b = this; b.disabled = true;
+  try{ await rpc('compras_negociacao_justificar', {p_ciclo: NG.ciclo.id, p_cdpro: NG_JC.cdpro, p_ciente: l12, p_texto: t});
+    $('jcDlg').close(); await negociacao(); $('ngMsg').textContent = NG_JC.descr + ': compra justificada.'; }
+  catch(er){ $('jcMsg').textContent = (er && er.message) || 'Não foi possível salvar.'; } finally{ b.disabled = false; }
+});
 $('ngQtdCancelar').addEventListener('click', function(){ $('ngQtdDlg').close(); });
 $('ngQtdSalvar').addEventListener('click', async function(){
   var q = lerNum($('ngQtdNova').value), m = $('ngQtdMotivo').value.trim();
@@ -1757,9 +1789,11 @@ function abasNegociacao(c, pedidos){
       + ('<button class="sec mini" id="ngReabrir" title="Desfaz o fechamento: as escolhas desses itens voltam a poder mudar. O e-mail já enviado não é cancelado.">Reabrir pedido</button>');
     return;
   }
+  var nJ = NG.itens.filter(function(i){ return i.justificar && !i.pedido_fechado && i.escolhido && i.escolhido.cnpj === NG_FORN; }).length;
   var n = f.itens, aviso = !c.fechado_para_fornecedor && c.status === 'aberto' ? '<div class="qsug">A cotação ainda está aberta: ao fechar, este fornecedor não altera mais os preços deste ciclo.</div>' : '';
   b.innerHTML = '<div><b>Pedido de ' + esc(f.fornecedor) + '</b> · ' + fmtI.format(n) + (n === 1 ? ' item ganho' : ' itens ganhos') + ' · <b>' + fmtR.format(f.total) + '</b>' + aviso + '</div>'
-    + (n ? '<button class="mini ok" id="ngFecharPedido">' + (NG_PCONF ? 'Confirmar: fechar e enviar e-mail ao fornecedor' : 'Pedido fechado ✓') + '</button>' : '<span class="mut">Nenhum item ganho por este fornecedor.</span>');
+    + (n && nJ ? '<div class="qsug" style="color:var(--err); font-weight:700">' + fmtI.format(nJ) + (nJ === 1 ? ' compra precisa' : ' compras precisam') + ' de justificativa (preço mais de 10% acima da referência): clique em JUSTIFICAR COMPRA nos itens para poder fechar o pedido.</div>' : '')
+    + (n && nJ ? '<button class="mini" disabled title="Justifique as compras marcadas antes de fechar">Pedido fechado ✓</button>' : n ? '<button class="mini ok" id="ngFecharPedido">' + (NG_PCONF ? 'Confirmar: fechar e enviar e-mail ao fornecedor' : 'Pedido fechado ✓') + '</button>' : '<span class="mut">Nenhum item ganho por este fornecedor.</span>');
 }
 $('ngAbas').addEventListener('click', function(e){
   var t = e.target.closest('button[data-ngaba]'); if (!t) return;
