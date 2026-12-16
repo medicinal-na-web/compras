@@ -613,7 +613,7 @@
       <div class="tw" id="twCn" style="max-height:calc(100dvh - var(--hdr, 130px) - 360px)"><table class="tbl"><thead><tr>
         <th>Cód.</th><th>Descrição</th><th class="r" title="Lotes recebidos deste fornecedor nos últimos 3 anos (FórmulaCerta)">Entregas 3 anos</th><th title="Última entrada deste fornecedor">Última entrada</th>
         <th class="r" title="Cotações no portal (deste fornecedor, se escolhido)">Cotações portal</th><th title="Última cotação no portal">Última cotação</th><th class="r" title="Último preço de compra (FórmulaCerta)">Preço ref.</th>
-        <th class="r">Estoque</th><th class="r">Consumo 90d</th><th>Fornecedores (entregas em 3 anos)</th><th>Ciclo</th>
+        <th class="r" title="Estoque da filial 1">Estoque F1</th><th class="r" title="Estoque da filial 2">Estoque F2</th><th class="r">Consumo 90d</th><th>Fornecedores (entregas em 3 anos)</th><th>Ciclo</th>
       </tr></thead><tbody id="linhasCn"></tbody></table></div>
     </div>
     <h3 style="font-size:14px" hidden>Pedido por fornecedor (pela escolha de cada item)</h3>
@@ -1760,20 +1760,22 @@ function cnDesenha(){
     return '<tr class="' + (i.lista && i.lista <= 3 ? 'l' + i.lista : '') + '"><td>' + i.cdpro + '</td><td class="desc">' + esc(i.descr) + (i.situa !== 'A' ? ' <span class="chip">inativo</span>' : '') + (i.habitual ? '<div class="qsug">habitual: ' + esc(i.habitual) + '</div>' : '') + '</td>'
       + '<td class="r">' + (cn ? (i.lotes ? fmtI.format(i.lotes) : '–') : '<span class="mut">escolha o fornecedor</span>') + '</td><td>' + (i.ultima_entrada ? fmtDia(i.ultima_entrada) : '–') + '</td>'
       + '<td class="r">' + (i.cotacoes ? fmtI.format(i.cotacoes) : '–') + '</td><td>' + (u ? fmtR4.format(u.preco) + '<div class="qsug">' + (cn ? '' : esc(u.fornecedor) + ' · ') + 'ciclo ' + u.ciclo + ' · ' + fmtDia(String(u.em).slice(0, 10)) + '</div>' : '–') + '</td>'
-      + '<td class="r">' + (+i.preco_ref ? fmtR4.format(i.preco_ref) : '–') + '</td><td class="r">' + num(i.estoque) + un(i) + '</td><td class="r">' + (i.consumo_90d != null ? num(i.consumo_90d) + un(i) : '–') + '</td>'
+      + '<td class="r">' + (+i.preco_ref ? fmtR4.format(i.preco_ref) : '–') + '</td><td class="r">' + (i.estoque_f1 != null ? num(i.estoque_f1) + un(i) : '–') + '</td><td class="r">' + (i.estoque_f2 != null ? num(i.estoque_f2) + un(i) : '–') + '</td><td class="r">' + (i.consumo_90d != null ? num(i.consumo_90d) + un(i) : '–') + '</td>'
       + '<td class="qsug" style="max-width:260px">' + esc(i.fornecedores || '–') + '</td><td>' + (i.no_ciclo ? '<span class="chip ok">no ciclo</span>' : '') + '</td></tr>';
-  }).join('') || '<tr><td colspan="11" class="mut">Nada encontrado.</td></tr>';
+  }).join('') || '<tr><td colspan="12" class="mut">Nada encontrado.</td></tr>';
 }
+var CN_SEQ = 0, CN_T = null;
 async function cnConsultar(){
   var cn = $('cnForn').value, q = $('cnBusca').value.trim();
-  if (!cn && q.length < 2) { $('cnInfo').textContent = 'Escolha um fornecedor ou digite pelo menos 2 letras do produto.'; return; }
-  $('cnConsultar').disabled = true; $('cnInfo').textContent = 'Consultando…';
-  try{ CN = await rpc('compras_consulta', {p_cnpj: cn || null, p_q: q || null}) || []; cnDesenha();
+  if (!cn && q.length < 2) { CN = []; cnDesenha(); $('cnInfo').textContent = 'Escolha um fornecedor ou digite pelo menos 2 letras do produto.'; return; }
+  var seq = ++CN_SEQ; $('cnInfo').textContent = 'Consultando…';
+  try{ var res = await rpc('compras_consulta', {p_cnpj: cn || null, p_q: q || null}) || []; if (seq !== CN_SEQ) return; CN = res; cnDesenha();
     $('cnInfo').textContent = fmtI.format(CN.length) + (CN.length === 1 ? ' produto' : ' produtos') + (CN.length >= 500 ? ' (mostrando os 500 primeiros; refine a busca)' : '') + (cn ? ' de ' + $('cnForn').selectedOptions[0].textContent.split(' · ')[0] : '') + '. Entregas = lotes recebidos no FórmulaCerta nos últimos 3 anos.'; }
-  catch(er){ falha(er); $('cnInfo').textContent = ''; } finally{ $('cnConsultar').disabled = false; }
+  catch(er){ if (seq === CN_SEQ) { falha(er); $('cnInfo').textContent = ''; } }
 }
 $('cnConsultar').addEventListener('click', cnConsultar);
-$('cnBusca').addEventListener('keydown', function(e){ if (e.key === 'Enter') cnConsultar(); });
+$('cnBusca').addEventListener('keydown', function(e){ if (e.key === 'Enter') { clearTimeout(CN_T); cnConsultar(); } });
+$('cnBusca').addEventListener('input', function(){ clearTimeout(CN_T); CN_T = setTimeout(cnConsultar, 300); });
 $('cnForn').addEventListener('change', cnConsultar);
 $('cnOrdem').addEventListener('change', cnDesenha);
 $('ngPedido').addEventListener('click', async function(e){
