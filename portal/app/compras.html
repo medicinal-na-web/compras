@@ -602,6 +602,14 @@
       <p class="msg e" id="ngQtdMsg" role="status" style="min-height:1em"></p>
       <div class="row" style="justify-content:flex-end; gap:8px"><button class="sec" id="ngQtdCancelar">Cancelar</button><button id="ngQtdSalvar">Salvar quantidade</button></div>
     </dialog>
+    <dialog class="qdlg" id="cnReabDlg" aria-labelledby="cnReabTit">
+      <h3 id="cnReabTit" style="margin:0 0 4px; font-size:15px">Cotação travada</h3>
+      <p class="qsug" id="cnReabInfo" style="margin:0 0 10px"></p>
+      <div class="acform" style="grid-template-columns:1fr"><div><label for="cnReabPrazo">Reabrir para os fornecedores até (Brasília)</label><input id="cnReabPrazo" type="datetime-local"></div></div>
+      <p class="qsug" style="margin:8px 0">Reabrir: todos os fornecedores voltam a cotar até o novo prazo (as quantidades travadas continuam). Só incluir: a cotação continua travada e você lança quantidade e preço na aba do fornecedor.</p>
+      <p class="msg e" id="cnReabMsg" role="status" style="min-height:1em"></p>
+      <div class="row" style="justify-content:flex-end; gap:8px; flex-wrap:wrap"><button class="sec" id="cnReabCancelar">Cancelar</button><button class="sec" id="cnReabSo">Só incluir (eu lanço o preço)</button><button id="cnReabSim">Reabrir e incluir</button></div>
+    </dialog>
     <div id="ngConsulta" hidden>
       <div class="filtros base" style="grid-template-columns:minmax(200px,2fr) minmax(200px,2fr) minmax(150px,1fr) auto; align-items:end">
         <div><label for="cnForn">Fornecedor</label><input id="cnForn" list="dlFornCn" placeholder="digite o nome ou o CNPJ (vazio = qualquer)" autocomplete="off"><datalist id="dlFornCn"></datalist></div>
@@ -613,7 +621,7 @@
       <div class="tw" id="twCn" style="max-height:calc(100dvh - var(--hdr, 130px) - 360px)"><table class="tbl"><thead><tr>
         <th>Cód.</th><th>Descrição</th><th class="r" title="Lotes recebidos deste fornecedor nos últimos 3 anos (FórmulaCerta)">Entregas 3 anos</th><th title="Última entrada deste fornecedor">Última entrada</th>
         <th class="r" title="Cotações no portal (deste fornecedor, se escolhido)">Cotações portal</th><th title="Última cotação no portal">Última cotação</th><th class="r" title="Último preço de compra (FórmulaCerta)">Preço ref.</th>
-        <th class="r" title="Estoque da filial 1">Estoque F1</th><th class="r" title="Estoque da filial 2">Estoque F2</th><th class="r">Consumo 90d</th><th>Fornecedores (entregas em 3 anos)</th><th title="No ciclo em negociação: quem está com a cotação (escolha manual ou menor preço)">No ciclo: quem está com a cotação</th>
+        <th class="r" title="Estoque da filial 1">Estoque F1</th><th class="r" title="Estoque da filial 2">Estoque F2</th><th class="r">Consumo 90d</th><th>Fornecedores (entregas em 3 anos)</th><th title="No ciclo em negociação: quem está com a cotação (escolha manual ou menor preço)">No ciclo: quem está com a cotação</th><th></th>
       </tr></thead><tbody id="linhasCn"></tbody></table></div>
     </div>
     <h3 style="font-size:14px" hidden>Pedido por fornecedor (pela escolha de cada item)</h3>
@@ -1543,9 +1551,10 @@ function desenhaNegociacao(){
   $('linhasNg').innerHTML = l.map(function(i){
     var m = i.menor, e = i.escolhido, ref = +i.preco_ref, dif = e && ref ? (+e.preco - ref) / ref : null, aberto = NG_ABERTO[i.cdpro], nc = i.cotacoes.length;
     var ke = e ? i.cotacoes.filter(function(k){ return k.cnpj === e.cnpj; })[0] : null;
+    var qEdit = NG_FORN && i.cnpj_alvo != null && (i.cnpj_alvo === '' || i.cnpj_alvo === NG_FORN) && !i.pedido_fechado;
     var linha = '<tr class="ng-item' + (i.lista && i.lista <= 3 ? ' l' + i.lista : '') + (i.tirado_todos ? ' inativo' : '') + '" data-ng="' + i.cdpro + '"><td>' + (i.avulso ? '<span class="chip">não cadastrado</span>' : i.cdpro) + '</td>'
       + '<td class="desc">' + esc(i.descr) + (i.cnpj_alvo != null ? ' <span class="chip man" title="Incluído na negociação: o preço é lançado pelo comprador na aba do fornecedor">incluído · ' + (i.cnpj_alvo ? esc(nomeForn(i.cnpj_alvo)) : 'todos') + '</span>' : '') + '</td><td>' + importancia(i.lista) + '</td>'
-      + '<td class="r">' + fmtI.format(i.quantidade) + ' ' + esc(i.unida || '') + (i.pedido_fechado ? '' : '<button class="ng-qed" data-ngqtd="' + i.cdpro + '" title="Alterar a quantidade (com justificativa)" aria-label="Alterar a quantidade de ' + esc(i.descr) + '">✎</button>')
+      + '<td class="r">' + (qEdit ? '<input class="ng-preco" data-ngq="' + i.cdpro + '" inputmode="decimal" value="' + String(i.quantidade).replace('.', ',') + '" title="Quantidade (item incluído na negociação)" aria-label="Quantidade de ' + esc(i.descr) + '"> ' + esc(i.unida || '') : fmtI.format(i.quantidade) + ' ' + esc(i.unida || '') + (i.pedido_fechado ? '' : '<button class="ng-qed" data-ngqtd="' + i.cdpro + '" title="Alterar a quantidade (com justificativa)" aria-label="Alterar a quantidade de ' + esc(i.descr) + '">✎</button>'))
         + (i.qtd_ajuste ? '<div><span class="chip warn" title="De ' + fmtI.format(i.qtd_ajuste.de) + ' para ' + fmtI.format(i.qtd_ajuste.para) + ' por ' + esc(i.qtd_ajuste.por) + ' em ' + dataHora(i.qtd_ajuste.em) + ': ' + esc(i.qtd_ajuste.motivo) + '">ajustada</span></div>' : '') + '</td><td class="r" title="Estoque atual (F1 + F2): ' + fmtC(i.estoque) + ' ' + esc(i.unida || '') + '">' + (i.consumo_90d != null ? fmtC(i.consumo_90d) + ' ' + esc(i.unida || '') : '–') + '</td><td class="r">' + (ref ? fmtR.format(ref) : '–') + '</td>'
       + '<td class="r">' + (i.n_cot ? fmtI.format(i.n_cot) : '<span class="chip warn">nenhuma</span>') + '</td>'
       + '<td class="r ng-menor">' + (NG_FORN && i.cnpj_alvo != null && (i.cnpj_alvo === '' || i.cnpj_alvo === NG_FORN) && !i.pedido_fechado
@@ -1608,6 +1617,13 @@ async function ngEscolher(cd, cnpj){
 }
 $('linhasNg').addEventListener('change', async function(e){
   var r = e.target.closest('input[data-ngesc]'); if (r) { ngEscolher(+r.dataset.ngesc, r.value); return; }
+  var qi = e.target.closest('input[data-ngq]');
+  if (qi) { var vq = lerNum(qi.value); if (!(vq > 0)) { $('ngMsg').textContent = 'Informe uma quantidade maior que zero.'; return; }
+    qi.disabled = true;
+    try{ var rq = await rpc('compras_negociacao_quantidade', {p_ciclo: NG.ciclo.id, p_cdpro: +qi.dataset.ngq, p_quantidade: vq, p_motivo: 'Quantidade definida pelo comprador (item incluído na negociação)'}); await negociacao();
+      $('ngMsg').textContent = 'Quantidade: ' + fmtI.format(rq.para) + '.'; }
+    catch(er){ falha(er); qi.disabled = false; }
+    return; }
   var pr = e.target.closest('input[data-ngpreco]');
   if (pr) { var vp = pr.value.trim() === '' ? null : lerNum(pr.value);
     if (vp !== null && !(vp > 0)) { $('ngMsg').textContent = 'Informe um preço maior que zero (ou apague para tirar o preço).'; return; }
@@ -1773,8 +1789,9 @@ function cnDesenha(){
       + '<td class="qsug" style="max-width:260px">' + esc(i.fornecedores || '–') + '</td><td>' + (function(){ var k = i.cotacao_ciclo; if (!i.no_ciclo && !k) return '<span class="mut">fora do ciclo</span>';
         if (!k) return '<span class="chip warn">no ciclo · sem cotação</span>';
         return '<span class="chip ' + (k.eu ? 'ok' : cn ? 'warn' : '') + '" title="' + (k.manual ? 'Escolha manual do comprador' : 'Menor preço') + '">' + esc(k.fornecedor) + ' · ' + fmtR4.format(k.preco) + '</span>'
-          + '<div class="qsug">' + (k.manual ? 'escolha manual · ' : '') + fmtI.format(k.cotacoes) + (k.cotacoes === 1 ? ' cotação' : ' cotações') + (cn ? (k.eu ? ' · este fornecedor ganha' : ' · este fornecedor perde') : '') + '</div>'; })() + '</td></tr>';
-  }).join('') || '<tr><td colspan="12" class="mut">Nada encontrado.</td></tr>';
+          + '<div class="qsug">' + (k.manual ? 'escolha manual · ' : '') + fmtI.format(k.cotacoes) + (k.cotacoes === 1 ? ' cotação' : ' cotações') + (cn ? (k.eu ? ' · este fornecedor ganha' : ' · este fornecedor perde') : '') + '</div>'; })() + '</td>'
+      + '<td>' + (i.no_ciclo || !NG || !NG.ciclo ? '' : '<button class="sec mini" data-cninc="' + i.cdpro + '" title="Incluir este produto na cotação do ciclo ' + NG.ciclo.id + (cn ? ', apontado para ' + esc(nomeForn(cn)) : ', para todos os fornecedores') + '">+ Incluir na cotação</button>') + '</td></tr>';
+  }).join('') || '<tr><td colspan="13" class="mut">Nada encontrado.</td></tr>';
 }
 var CN_SEQ = 0, CN_T = null;
 async function cnConsultar(){
@@ -1794,6 +1811,43 @@ $('cnBusca').addEventListener('input', function(){ clearTimeout(CN_T); CN_T = se
 $('cnForn').addEventListener('change', cnConsultar);
 $('cnForn').addEventListener('input', function(){ if (!this.value.trim() || fornDe(this.value)) { clearTimeout(CN_T); CN_T = setTimeout(cnConsultar, 300); } });
 $('cnOrdem').addEventListener('change', cnDesenha);
+var CN_INC = null;
+function travadaNg(){ return NG && NG.ciclo && (NG.ciclo.status === 'travado' || NG.ciclo.fechado_para_fornecedor); }
+async function cnIncluir(cd){
+  var it = CN.filter(function(x){ return x.cdpro === cd; })[0]; if (!it) return;
+  var cn = fornDe($('cnForn').value); if (!cn || cn === '*') cn = '';
+  var q = +it.qtd_sugerida > 0 ? +it.qtd_sugerida : 1;
+  await rpc('compras_negociacao_incluir', {p_ciclo: NG.ciclo.id, p_cdpro: cd, p_descr: null, p_unida: null, p_quantidade: q, p_cnpj: cn});
+  it.no_ciclo = true; cnDesenha();
+  await negociacao();
+  $('cnInfo').textContent = it.descr + ' incluído no ciclo ' + NG.ciclo.id + ' com ' + fmtI.format(q) + ' ' + (it.unida || '') + (+it.qtd_sugerida > 0 ? ' (quantidade sugerida)' : ' (ajuste a quantidade)') + (cn ? ': ajuste a quantidade e lance o preço na aba ' + nomeForn(cn) + '.' : ': aparece em todas as abas de fornecedor até ter preço.');
+}
+$('linhasCn').addEventListener('click', async function(e){
+  var b = e.target.closest('button[data-cninc]'); if (!b) return;
+  var cd = +b.dataset.cninc;
+  if (travadaNg()) {
+    CN_INC = cd; var it = CN.filter(function(x){ return x.cdpro === cd; })[0];
+    $('cnReabInfo').innerHTML = 'A cotação do ciclo ' + NG.ciclo.id + ' está travada. Quer reabrir para incluir <b>' + esc(it ? it.descr : '') + '</b>?';
+    var d = new Date(Date.now() + 86400000); d.setMinutes(0, 0, 0);
+    $('cnReabPrazo').value = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    $('cnReabMsg').textContent = ''; $('cnReabDlg').showModal(); return;
+  }
+  b.disabled = true;
+  try{ await cnIncluir(cd); } catch(er){ falha(er); b.disabled = false; }
+});
+$('cnReabCancelar').addEventListener('click', function(){ $('cnReabDlg').close(); });
+$('cnReabSo').addEventListener('click', async function(){
+  var b = this; b.disabled = true;
+  try{ await cnIncluir(CN_INC); $('cnReabDlg').close(); } catch(er){ $('cnReabMsg').textContent = (er && er.message) || 'Não foi possível incluir.'; } finally{ b.disabled = false; }
+});
+$('cnReabSim').addEventListener('click', async function(){
+  var v = $('cnReabPrazo').value; if (!v) { $('cnReabMsg').textContent = 'Informe o novo prazo.'; return; }
+  var quando = new Date(v); if (quando - Date.now() < 10 * 60000) { $('cnReabMsg').textContent = 'O novo prazo precisa ser pelo menos 10 minutos depois de agora.'; return; }
+  var b = this; b.disabled = true;
+  try{ await rpc('compras_ciclo_reabrir', {p_ciclo: NG.ciclo.id, p_fecha_em: quando.toISOString()}); await cnIncluir(CN_INC); $('cnReabDlg').close();
+    $('cnInfo').textContent += ' Cotação reaberta até ' + dataHora(quando.toISOString()) + '.'; }
+  catch(er){ $('cnReabMsg').textContent = (er && er.message) || 'Não foi possível reabrir.'; } finally{ b.disabled = false; }
+});
 $('ngPedido').addEventListener('click', async function(e){
   var t = e.target.closest('button'); if (!t || !NG || !NG.ciclo) return;
   if (t.id === 'ngFecharPedido') {
