@@ -678,12 +678,21 @@
       <div><button id="pfCalcular" style="width:100%">Calcular pedido</button></div>
     </div>
     <div class="mini-kpis" id="pfKpis"></div>
-    <div class="row" style="justify-content:space-between"><p class="mut" id="pfConta" style="font-size:13px"></p><div class="row"><button class="sec mini" id="pfCopiar" hidden>Copiar para Excel</button><span class="msg" id="pfMsg" role="status"></span></div></div>
+    <div class="row" style="justify-content:space-between"><p class="mut" id="pfConta" style="font-size:13px"></p><div class="row"><button class="mini" id="pfCiclo" hidden title="Abre um ciclo de cotação só para este fornecedor, com os itens e quantidades do pedido sugerido, e envia o convite por e-mail">Enviar para cotação</button><button class="sec mini" id="pfCopiar" hidden>Copiar para Excel</button><span class="msg" id="pfMsg" role="status"></span></div></div>
     <div class="tw" id="twPf"><table class="tbl" id="tblPf"><thead><tr>
       <th>Cód.</th><th>Descrição</th><th>Lista</th><th class="r">Estoque F1</th><th class="r">Estoque F2</th><th class="r" id="pfThCons">Consumo 90 d</th><th class="r" title="Dias de estoque hoje: (F1 × peso + F2) ÷ consumo por dia">Dias hoje</th>
       <th class="r">Quantidade</th><th class="r">Preço compra</th><th class="r">Total</th><th class="r" title="Dias de estoque depois da compra">Dias após</th><th>Último lote</th>
     </tr></thead><tbody id="linhasPf"></tbody></table></div>
   </section>
+
+  <dialog class="qdlg" id="pfCicloDlg" aria-labelledby="pfCicloTit">
+    <h3 id="pfCicloTit" style="margin:0 0 4px; font-size:15px">Enviar para cotação (ciclo exclusivo)</h3>
+    <p class="qsug" id="pfCicloInfo" style="margin:0 0 10px"></p>
+    <label for="pfCicloPrazo">Prazo para o fornecedor cotar (horário de Brasília)</label><input id="pfCicloPrazo" type="datetime-local">
+    <p class="qsug" style="margin:8px 0">Abre um ciclo novo que só este fornecedor enxerga, com os itens e as quantidades do pedido sugerido, e envia o convite por e-mail. Os preços chegam na aba <b>Negociação</b> (escolha o ciclo no topo), onde você fecha o pedido como nos outros ciclos.</p>
+    <p class="msg e" id="pfCicloMsg" role="status" style="min-height:1em"></p>
+    <div class="row" style="justify-content:flex-end; gap:8px"><button class="sec" id="pfCicloCancelar">Cancelar</button><button id="pfCicloAbrir">Abrir cotação e enviar convite</button></div>
+  </dialog>
 
   <section id="sec-fornec" class="card" hidden>
     <h2>Fornecedores e acesso à cotação</h2>
@@ -1525,7 +1534,7 @@ var NG_CONF = false;
 function desenhaNegociacao(){
   if (!NG) return;
   var c = NG.ciclo;
-  $('ngCiclo').innerHTML = (NG.ciclos || []).map(function(x){ return '<option value="' + x.id + '">Ciclo ' + x.id + ' · ' + NOME_ST[x.status] + ' · ' + x.itens + ' itens' + (x.fecha_em && x.status === 'aberto' ? ' · até ' + new Date(x.fecha_em).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}) : '') + '</option>'; }).join('');
+  $('ngCiclo').innerHTML = (NG.ciclos || []).map(function(x){ return '<option value="' + x.id + '">Ciclo ' + x.id + (x.exclusivo ? ' · exclusivo ' + x.exclusivo : '') + ' · ' + NOME_ST[x.status] + ' · ' + x.itens + ' itens' + (x.fecha_em && x.status === 'aberto' ? ' · até ' + new Date(x.fecha_em).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}) : '') + '</option>'; }).join('');
   $('ngCiclo').hidden = !(NG.ciclos || []).length;
   if (!c) {
     $('ngTitulo').textContent = 'Negociação'; $('ngPrazo').innerHTML = ''; $('ngKpis').innerHTML = ''; $('ngFechar').hidden = true;
@@ -2012,7 +2021,7 @@ function pfDesenha(){
     ['Itens no pedido', fmtI.format(comprados.length) + ' de ' + fmtI.format(PF.itens.length)], ['Estoque após a compra', PF.dias_alvo != null ? fmtN.format(PF.dias_alvo) + ' dias' : '–']]
     .map(function(k){ return '<div class="kpi"><small>' + k[0] + '</small><b>' + k[1] + '</b></div>'; }).join('');
   $('pfConta').textContent = 'Base: consumo médio de ' + PF.base + ' dias. ' + Object.keys(motivos).map(function(m){ return fmtI.format(motivos[m]) + ' ' + m; }).join(' · ');
-  $('pfCopiar').hidden = !comprados.length;
+  $('pfCopiar').hidden = !comprados.length; $('pfCiclo').hidden = !comprados.length;
   $('linhasPf').innerHTML = l.map(function(i){
     return '<tr class="' + (+i.qtd > 0 ? 'compra' : '') + (i.lista && i.lista <= 3 ? ' l' + i.lista : '') + '"><td>' + i.cdpro + '</td>' +
       '<td class="desc">' + esc(i.descr) + (i.situa && i.situa !== 'A' ? ' <span class="chip">inativo</span>' : '') + (i.habitual ? '' : ' <span class="chip" title="O último lote deste item veio de outro fornecedor">outro fornecedor no último lote</span>') + '</td>' +
@@ -2027,6 +2036,26 @@ function pfDesenha(){
   }).join('') || '<tr><td colspan="12" class="mut">Nenhum item com esses filtros.</td></tr>';
 }
 ['pfOrdem', 'pfTodos'].forEach(function(id){ $(id).addEventListener('change', pfDesenha); });
+$('pfCiclo').addEventListener('click', function(){
+  if (!PF) return; var its = PF.itens.filter(function(i){ return +i.qtd > 0; });
+  $('pfCicloInfo').innerHTML = '<b>' + esc(PF.fornecedor || PF.cnpj) + '</b> · ' + fmtI.format(its.length) + (its.length === 1 ? ' item' : ' itens') + ' · total sugerido ' + fmtR.format(PF.total) + ' (pelo preço da última compra)';
+  var d = new Date(Date.now() + 48 * 3600000); d.setMinutes(0, 0, 0);
+  $('pfCicloPrazo').value = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  $('pfCicloMsg').textContent = ''; $('pfCicloDlg').showModal();
+});
+$('pfCicloCancelar').addEventListener('click', function(){ $('pfCicloDlg').close(); });
+$('pfCicloAbrir').addEventListener('click', async function(){
+  var v = $('pfCicloPrazo').value; if (!v) { $('pfCicloMsg').textContent = 'Informe o prazo.'; return; }
+  var quando = new Date(v); if (quando - Date.now() < 11 * 60000) { $('pfCicloMsg').textContent = 'O prazo precisa ser pelo menos 10 minutos depois de agora.'; return; }
+  var its = PF.itens.filter(function(i){ return +i.qtd > 0; }).map(function(i){ return {cdpro: i.cdpro, quantidade: +i.qtd}; });
+  var b = this; b.disabled = true;
+  try{ var r = await rpc('compras_ciclo_fornecedor', {p_cnpj: PF.cnpj, p_itens: its, p_fecha_em: quando.toISOString()});
+    $('pfCicloDlg').close(); $('pfCiclo').hidden = true; $('pfMsg').classList.remove('e');
+    $('pfMsg').textContent = 'Ciclo ' + r.ciclo + ' aberto só para ' + (r.fornecedor || 'o fornecedor') + ' com ' + fmtI.format(r.itens) + ' itens, até ' + dataHora(r.fecha_em) + '. '
+      + (r.email === 'pendente' ? 'Convite na fila para ' + (r.para || []).join(', ') + '. Acompanhe na aba Negociação.' : 'ATENÇÃO: o fornecedor não tem acesso ao portal; libere na aba Fornecedores e avise por outro meio.');
+    NG_CICLO = r.ciclo; }
+  catch(er){ $('pfCicloMsg').textContent = (er && er.message) || 'Não foi possível abrir a cotação.'; } finally{ b.disabled = false; }
+});
 /* campos de fornecedor com lista (datalist): ao clicar, limpa para mostrar a lista inteira; ao sair sem escolher, volta o anterior */
 ['pfForn', 'cnForn', 'niForn'].forEach(function(id){
   var el = $(id); if (!el) return;
