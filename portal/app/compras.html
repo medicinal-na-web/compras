@@ -1783,7 +1783,7 @@ $('niIncluir').addEventListener('click', async function(){
 });
 $('ngCiclo').addEventListener('change', function(){ NG_CICLO = +$('ngCiclo').value; NG_FORN = ''; NG_PCONF = false; negociacao(); });
 $('ngAtualizar').addEventListener('click', negociacao);
-var EMAIL_ST = {pendente:'na fila de envio', enviado:'enviado', sem_destinatario:'sem e-mail cadastrado para o fornecedor', erro:'erro no envio'};
+var EMAIL_ST = {pendente:'na fila de envio', enviado:'enviado', sem_destinatario:'sem e-mail cadastrado para o fornecedor', erro:'erro no envio', dispensado:'não reenviado (pedido sem mudança: vale o e-mail anterior)'};
 function abasNegociacao(c, pedidos){
   var fs = NG.fornecedores || [];
   $('ngAbas').hidden = false;
@@ -1905,7 +1905,7 @@ $('ngPedido').addEventListener('click', async function(e){
     try{
       var r = await rpc('compras_negociacao_fechar_pedido', {p_ciclo: NG.ciclo.id, p_cnpj: NG_FORN});
       await negociacao();
-      $('ngMsg').textContent = (r.alterado ? 'Pedido ALTERADO fechado (substitui o anterior): ' : 'Pedido fechado: ') + fmtI.format(r.itens) + ' itens, ' + fmtR.format(r.total) + '. ' + (r.email === 'pendente' ? 'E-mail na fila para ' + (r.para || []).join(', ') + '.' : 'Fornecedor sem e-mail cadastrado no portal: avise por outro meio.') + (r.copia ? ' Cópia do fechamento para ' + r.copia + '.' : '');
+      $('ngMsg').textContent = (r.alterado ? 'Pedido ALTERADO fechado (substitui o anterior): ' : 'Pedido fechado: ') + fmtI.format(r.itens) + ' itens, ' + fmtR.format(r.total) + '. ' + (r.email === 'pendente' ? 'E-mail na fila para ' + (r.para || []).join(', ') + '.' : r.email === 'dispensado' ? 'Nada mudou no pedido: o fornecedor não recebe e-mail de novo (vale o anterior).' : 'Fornecedor sem e-mail cadastrado no portal: avise por outro meio.') + (r.copia ? ' Cópia do fechamento para ' + r.copia + '.' : '');
     }catch(er){ falha(er); t.disabled = false; }
     return;
   }
@@ -1990,6 +1990,19 @@ function pfDesenha(){
   }).join('') || '<tr><td colspan="12" class="mut">Nenhum item com esses filtros.</td></tr>';
 }
 ['pfOrdem', 'pfTodos'].forEach(function(id){ $(id).addEventListener('change', pfDesenha); });
+/* campos de fornecedor com lista (datalist): ao clicar, limpa para mostrar a lista inteira; ao sair sem escolher, volta o anterior */
+['pfForn', 'cnForn', 'niForn'].forEach(function(id){
+  var el = $(id); if (!el) return;
+  el.addEventListener('focus', function(){ delete el.dataset.mexeu; if (el.value) { el.dataset.ant = el.value; el.placeholder = el.value; el.value = ''; } });
+  el.addEventListener('keydown', function(){ el.dataset.mexeu = '1'; });
+  el.addEventListener('blur', function(){
+    var ant = el.dataset.ant; el.placeholder = el.dataset.ph || el.placeholder; delete el.dataset.ant;
+    if (el.value || !ant) return;
+    if (el.dataset.mexeu) el.dispatchEvent(new Event('input', {bubbles: true})); else el.value = ant;
+  });
+  el.dataset.ph = el.placeholder;
+});
+$('pfForn').addEventListener('change', function(){ var cn = pfCnpj(), v = lerNum($('pfValor').value); if (v > 0 && cn && !(PF && PF.cnpj === cn && +PF.valor === v && +PF.base === +$('pfBase').value)) $('pfCalcular').click(); });
 $('pfValor').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('pfCalcular').click(); });
 $('pfCopiar').addEventListener('click', async function(){
   var n = function(v){ return v == null ? '' : String(Math.round(v * 100) / 100).replace('.', ','); };
