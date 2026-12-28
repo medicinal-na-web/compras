@@ -609,6 +609,14 @@
       <p class="msg e" id="ngQtdMsg" role="status" style="min-height:1em"></p>
       <div class="row" style="justify-content:flex-end; gap:8px"><button class="sec" id="ngQtdCancelar">Cancelar</button><button id="ngQtdSalvar">Salvar quantidade</button></div>
     </dialog>
+    <dialog class="qdlg" id="foraDlg" aria-labelledby="foraTit">
+      <h3 id="foraTit" style="margin:0 0 4px; font-size:15px; color:var(--err)">Quantidade ou valor fora do normal</h3>
+      <p class="qsug" style="margin:0 0 8px">Confira antes de fechar: o fornecedor recebe o pedido por e-mail com estes números.</p>
+      <ul id="foraLista" style="margin:0 0 10px; padding-left:18px; font-size:13px; line-height:1.5"></ul>
+      <label class="jc-termo"><input type="checkbox" id="foraOk"><span>Conferi as quantidades e os valores acima e quero fechar o pedido assim.</span></label>
+      <p class="msg e" id="foraMsg" role="status" style="min-height:1em"></p>
+      <div class="row" style="justify-content:flex-end; gap:8px"><button class="sec" id="foraVoltar">Voltar e corrigir</button><button id="foraFechar">Fechar mesmo assim</button></div>
+    </dialog>
     <dialog class="qdlg" id="jcDlg" aria-labelledby="jcTit">
       <h3 id="jcTit" style="margin:0 0 4px; font-size:15px; color:var(--err)">Justificar compra</h3>
       <p class="qsug" id="jcInfo" style="margin:0 0 10px"></p>
@@ -1647,6 +1655,8 @@ $('linhasNg').addEventListener('change', async function(e){
   var r = e.target.closest('input[data-ngesc]'); if (r) { ngEscolher(+r.dataset.ngesc, r.value); return; }
   var qi = e.target.closest('input[data-ngq]');
   if (qi) { var vq = lerNum(qi.value); if (!(vq > 0)) { $('ngMsg').textContent = 'Informe uma quantidade maior que zero.'; return; }
+    var iq2 = NG.itens.filter(function(i){ return i.cdpro === +qi.dataset.ngq; })[0];
+    if (iq2 && qtdForaNormal(iq2, vq)) { qi.value = String(iq2.quantidade).replace('.', ','); qi.focus(); return; }
     qi.disabled = true;
     try{ var rq = await rpc('compras_negociacao_quantidade', {p_ciclo: NG.ciclo.id, p_cdpro: +qi.dataset.ngq, p_quantidade: vq, p_motivo: 'Quantidade definida pelo comprador (item incluído na negociação)'}); await negociacao();
       $('ngMsg').textContent = 'Quantidade: ' + fmtI.format(rq.para) + '.'; }
@@ -1701,6 +1711,29 @@ $('linhasNg').addEventListener('click', function(e){
 });
 ['ngBusca', 'ngMostrar', 'ngOrdem'].forEach(function(id){ $(id).addEventListener('input', desenhaNegociacao); });
 var NG_QTD = null, NG_JC = null;
+function ngFecharPedido(conf){ return rpc('compras_negociacao_fechar_pedido', {p_ciclo: NG.ciclo.id, p_cnpj: NG_FORN, p_confirmar: !!conf}); }
+function ngPedidoFechadoMsg(r){
+  $('ngMsg').textContent = (r.alterado ? 'Pedido ALTERADO fechado (substitui o anterior): ' : 'Pedido fechado: ') + fmtI.format(r.itens) + ' itens, ' + fmtR.format(r.total) + '. '
+    + (r.email === 'pendente' ? 'E-mail na fila para ' + (r.para || []).join(', ') + '.' : r.email === 'dispensado' ? 'Nada mudou no pedido: o fornecedor não recebe e-mail de novo (vale o anterior).' : 'Fornecedor sem e-mail cadastrado no portal: avise por outro meio.') + (r.copia ? ' Cópia do fechamento para ' + r.copia + '.' : '');
+}
+function ngForaAbre(m){
+  var t = m.replace(/^.*?fora do normal: confira antes de fechar\.\s*/, '');
+  $('foraLista').innerHTML = t.split(/;\s(?![^()]*\))/).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('');
+  $('foraOk').checked = false; $('foraMsg').textContent = ''; $('foraDlg').showModal();
+}
+$('foraVoltar').addEventListener('click', function(){ $('foraDlg').close(); });
+$('foraFechar').addEventListener('click', async function(){
+  if (!$('foraOk').checked) { $('foraMsg').textContent = 'Marque que conferiu os números para fechar.'; return; }
+  var b = this; b.disabled = true;
+  try{ var r = await ngFecharPedido(true); $('foraDlg').close(); await negociacao(); ngPedidoFechadoMsg(r); }
+  catch(er){ $('foraMsg').textContent = (er && er.message) || 'Não foi possível fechar.'; } finally{ b.disabled = false; }
+});
+function qtdForaNormal(i, q){
+  var c = +i.consumo_90d || 0, p = i.escolhido ? +i.escolhido.preco : 0, avisos = [];
+  if (c > 0 && q > 10 * c) avisos.push(fmtI.format(q) + ' ' + (i.unida || '') + ' é ' + fmtI.format(Math.round(q / c)) + 'x o consumo de 90 dias (' + fmtI.format(c) + ' ' + (i.unida || '') + ')');
+  if (p && q * p > 50000) avisos.push('o item passa a custar ' + fmtR.format(q * p));
+  return avisos.length ? !window.confirm('Quantidade fora do normal para ' + i.descr + ':\n\n• ' + avisos.join('\n• ') + '\n\nConfirma esta quantidade?') : false;
+}
 $('jcCancelar').addEventListener('click', function(){ $('jcDlg').close(); });
 $('jcSalvar').addEventListener('click', async function(){
   if (!NG_JC) return; var l12 = NG_JC.lista === 1 || NG_JC.lista === 2, t = $('jcTexto').value.trim();
@@ -1717,6 +1750,7 @@ $('ngQtdSalvar').addEventListener('click', async function(){
   if (!(q > 0)) { $('ngQtdMsg').textContent = 'Informe uma quantidade maior que zero.'; return; }
   if (m.length < 5) { $('ngQtdMsg').textContent = 'Escreva a justificativa.'; $('ngQtdMotivo').focus(); return; }
   if (!NG_QTD) return;
+  if (qtdForaNormal(NG_QTD, q)) { $('ngQtdNova').focus(); return; }
   var b = this; b.disabled = true;
   try{ var r = await rpc('compras_negociacao_quantidade', {p_ciclo: NG.ciclo.id, p_cdpro: NG_QTD.cdpro, p_quantidade: q, p_motivo: m});
     $('ngQtdDlg').close(); await negociacao(); $('ngMsg').textContent = NG_QTD.descr + ': quantidade de ' + fmtI.format(r.de) + ' para ' + fmtI.format(r.para) + '.'; }
@@ -1903,10 +1937,13 @@ $('ngPedido').addEventListener('click', async function(e){
     if (!NG_PCONF) { NG_PCONF = true; desenhaNegociacao(); setTimeout(function(){ if (NG_PCONF) { NG_PCONF = false; desenhaNegociacao(); } }, 6000); return; }
     NG_PCONF = false; t.disabled = true;
     try{
-      var r = await rpc('compras_negociacao_fechar_pedido', {p_ciclo: NG.ciclo.id, p_cnpj: NG_FORN});
+      var r = await ngFecharPedido(false);
       await negociacao();
-      $('ngMsg').textContent = (r.alterado ? 'Pedido ALTERADO fechado (substitui o anterior): ' : 'Pedido fechado: ') + fmtI.format(r.itens) + ' itens, ' + fmtR.format(r.total) + '. ' + (r.email === 'pendente' ? 'E-mail na fila para ' + (r.para || []).join(', ') + '.' : r.email === 'dispensado' ? 'Nada mudou no pedido: o fornecedor não recebe e-mail de novo (vale o anterior).' : 'Fornecedor sem e-mail cadastrado no portal: avise por outro meio.') + (r.copia ? ' Cópia do fechamento para ' + r.copia + '.' : '');
-    }catch(er){ falha(er); t.disabled = false; }
+      ngPedidoFechadoMsg(r);
+    }catch(er){
+      var m = (er && er.message) || '';
+      if (m.indexOf('fora do normal') >= 0) { ngForaAbre(m); t.disabled = false; return; }
+      falha(er); t.disabled = false; }
     return;
   }
   if (t.id === 'ngReabrir') {
