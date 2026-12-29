@@ -675,10 +675,13 @@
 
   <section id="sec-pedido" class="card" hidden>
     <h2>Pedido por fornecedor</h2>
-    <p class="mut">Escolha o fornecedor, o valor do pedido e a base de consumo. O valor é distribuído entre os itens já comprados desse fornecedor nos últimos 3 anos, começando pelos que têm menos dias de estoque, até todos os itens comprados ficarem com os mesmos dias de estoque. Estoque = F1 × peso + F2, como no DiasConsumo (F1+F2). Quantidades arredondadas pelos passos do − / +.</p>
+    <p class="mut">O norte é o <b>prazo</b>: a lista compra o que falta para cada item cobrir os dias escolhidos (padrão 180). Estoque = F1 × peso + F2 + pedidos fechados no portal que ainda não chegaram. Entram os itens já comprados deste fornecedor (todas as filiais com o mesmo nome, ex.: FAGRON e FAGRON(NOVO)), os itens <b>sem nenhum preço</b> em ciclos abertos e, se marcar, itens de outros fornecedores que não cobrem o prazo. O <b>valor máximo</b> é opcional: se a necessidade passar dele, o valor vai primeiro para quem tem menos dias (listas 1 e 2 com prioridade). Desmarque na coluna Enviar o que este fornecedor não vende.</p>
     <div class="filtros">
       <div style="grid-column:span 2"><label for="pfForn">Fornecedor</label><input id="pfForn" list="pfLista" placeholder="digite o nome ou o CNPJ"><datalist id="pfLista"></datalist></div>
-      <div><label for="pfValor">Valor do pedido (R$)</label><input id="pfValor" inputmode="decimal" placeholder="ex.: 50.000"></div>
+      <div><label for="pfDias">Cobrir quantos dias</label><input id="pfDias" inputmode="numeric" value="180"></div>
+      <div><label for="pfValor">Valor máximo (opcional)</label><input id="pfValor" inputmode="decimal" placeholder="sem limite"></div>
+      <div><label class="sel" style="margin-top:20px"><input type="checkbox" id="pfSemCot" checked> Itens sem cotação em ciclos abertos</label></div>
+      <div><label class="sel" style="margin-top:20px"><input type="checkbox" id="pfOutros"> Itens de outros fornecedores</label></div>
       <div><label for="pfBase">Consumo médio de</label><select id="pfBase"><option value="90">90 dias</option><option value="180">180 dias</option></select></div>
       <div><label for="pfOrdem">Ordenar por</label><select id="pfOrdem"><option value="total">Maior valor</option><option value="lista">Lista (1 a 5)</option><option value="descr">Alfabética</option><option value="dias">Menos dias de estoque</option></select></div>
       <div><label for="pfTodos">Mostrar</label><select id="pfTodos"><option value="0">Itens do pedido</option><option value="1">Todos os itens do fornecedor</option></select></div>
@@ -687,7 +690,7 @@
     <div class="mini-kpis" id="pfKpis"></div>
     <div class="row" style="justify-content:space-between"><p class="mut" id="pfConta" style="font-size:13px"></p><div class="row"><button class="mini" id="pfCiclo" hidden title="Abre um ciclo de cotação só para este fornecedor, com os itens e quantidades do pedido sugerido, e envia o convite por e-mail">Enviar para cotação</button><button class="sec mini" id="pfCopiar" hidden>Copiar para Excel</button><span class="msg" id="pfMsg" role="status"></span></div></div>
     <div class="tw" id="twPf"><table class="tbl" id="tblPf"><thead><tr>
-      <th>Cód.</th><th>Descrição</th><th>Lista</th><th class="r">Estoque F1</th><th class="r">Estoque F2</th><th class="r" id="pfThCons">Consumo 90 d</th><th class="r" title="Dias de estoque hoje: (F1 × peso + F2) ÷ consumo por dia">Dias hoje</th>
+      <th title="Desmarque o que não vai para este fornecedor">Enviar</th><th>Cód.</th><th>Descrição</th><th>Lista</th><th class="r">Estoque F1</th><th class="r">Estoque F2</th><th class="r" id="pfThCons">Consumo 90 d</th><th class="r" title="Dias de estoque hoje: (F1 × peso + F2) ÷ consumo por dia">Dias hoje</th>
       <th class="r">Quantidade</th><th class="r">Preço compra</th><th class="r">Total</th><th class="r" title="Dias de estoque depois da compra">Dias após</th><th>Último lote</th>
     </tr></thead><tbody id="linhasPf"></tbody></table></div>
   </section>
@@ -2027,7 +2030,8 @@ $('ngCopiar').addEventListener('click', async function(){
 });
 
 /* ---------------- pedido por fornecedor ---------------- */
-var PF_FORN = null, PF = null;
+var PF_FORN = null, PF = null, PF_FORA = {};
+function pfEnviar(){ return PF ? PF.itens.filter(function(i){ return +i.qtd > 0 && !PF_FORA[i.cdpro]; }) : []; }
 async function pfFornecedores(){
   if (PF_FORN) return;
   try{ PF_FORN = await rpc('compras_fornecedores_com_itens', {}) || []; }catch(e){ falha(e); return; }
@@ -2051,9 +2055,11 @@ $('pfCalcular').addEventListener('click', async function(){
   $('pfMsg').textContent = ''; $('pfMsg').classList.remove('e');
   pfAmbiguo = 0; cn = pfCnpj();
   if (!cn) { $('pfMsg').textContent = pfAmbiguo > 1 ? pfAmbiguo + ' fornecedores com esse nome: escolha um da lista (mostra o CNPJ).' : 'Escolha um fornecedor da lista.'; $('pfMsg').classList.add('e'); return; }
-  if (!(v > 0)) { $('pfMsg').textContent = 'Informe o valor do pedido.'; $('pfMsg').classList.add('e'); return; }
+  var dias = parseInt($('pfDias').value, 10);
+  if (!(dias >= 7 && dias <= 730)) { $('pfMsg').textContent = 'Informe quantos dias cobrir (7 a 730).'; $('pfMsg').classList.add('e'); return; }
   $('pfCalcular').disabled = true;
-  try{ PF = await rpc('compras_pedido_fornecedor', {p_cnpj: cn, p_valor: v, p_base: +$('pfBase').value}); pfDesenha(); }
+  try{ PF = await rpc('compras_pedido_fornecedor_prazo', {p_cnpj: cn, p_dias: dias, p_base: +$('pfBase').value, p_valor: v > 0 ? v : null, p_outros: $('pfOutros').checked, p_sem_cot: $('pfSemCot').checked});
+    PF_FORA = {}; pfDesenha(); }
   catch(e){ falha(e); }
   finally{ $('pfCalcular').disabled = false; }
 });
@@ -2069,17 +2075,22 @@ function pfLinhas(){
 }
 function pfDesenha(){
   if (!PF) return;
-  var comprados = PF.itens.filter(function(i){ return +i.qtd > 0; }), l = pfLinhas(), un = function(i){ return esc(i.unida || ''); };
+  var env = pfEnviar(), l = pfLinhas(), un = function(i){ return esc(i.unida || ''); };
+  var totEnv = env.reduce(function(t, i){ return t + (+i.total || 0); }, 0), nOrig = function(o){ return env.filter(function(i){ return i.origem === o; }).length; };
   var motivos = {}; PF.itens.forEach(function(i){ if (i.motivo) motivos[i.motivo] = (motivos[i.motivo] || 0) + 1; });
   $('pfThCons').textContent = 'Consumo ' + PF.base + ' d';
-  $('pfKpis').innerHTML = [['Fornecedor', esc(PF.fornecedor || cnpjF(PF.cnpj))], ['Valor pedido', fmtR.format(PF.valor)], ['Total sugerido', fmtR.format(PF.total)],
-    ['Itens no pedido', fmtI.format(comprados.length) + ' de ' + fmtI.format(PF.itens.length)], ['Estoque após a compra', PF.dias_alvo != null ? fmtN.format(PF.dias_alvo) + ' dias' : '–']]
+  $('pfKpis').innerHTML = [['Fornecedor', esc(PF.fornecedor || cnpjF(PF.cnpj)) + ((PF.grupo || []).length > 1 ? ' <small>(' + PF.grupo.length + ' CNPJs)</small>' : '')],
+    ['Necessidade p/ ' + PF.dias + ' dias', fmtR.format(PF.custo_prazo)], ['A enviar', fmtR.format(totEnv)],
+    ['Itens a enviar', fmtI.format(env.length) + ' <small>(' + nOrig('fornecedor') + ' dele · ' + nOrig('sem_cotacao') + ' sem cotação' + (PF.outros ? ' · ' + nOrig('outros') + ' outros' : '') + ')</small>'],
+    ['Estoque após a compra', PF.limitado_valor ? fmtN.format(PF.dias_alvo) + ' dias <small>(limitado pelo valor)</small>' : PF.dias + ' dias']]
     .map(function(k){ return '<div class="kpi"><small>' + k[0] + '</small><b>' + k[1] + '</b></div>'; }).join('');
-  $('pfConta').textContent = 'Base: consumo médio de ' + PF.base + ' dias. ' + Object.keys(motivos).map(function(m){ return fmtI.format(motivos[m]) + ' ' + m; }).join(' · ');
-  $('pfCopiar').hidden = !comprados.length; $('pfCiclo').hidden = !comprados.length;
+  $('pfConta').textContent = 'Consumo médio de ' + PF.base + ' dias. ' + Object.keys(motivos).map(function(m){ return fmtI.format(motivos[m]) + ' ' + m; }).join(' · ');
+  $('pfCopiar').hidden = !env.length; $('pfCiclo').hidden = !env.length;
   $('linhasPf').innerHTML = l.map(function(i){
-    return '<tr class="' + (+i.qtd > 0 ? 'compra' : '') + (i.lista && i.lista <= 3 ? ' l' + i.lista : '') + '"><td>' + i.cdpro + '</td>' +
-      '<td class="desc">' + esc(i.descr) + (i.situa && i.situa !== 'A' ? ' <span class="chip">inativo</span>' : '') + (i.habitual ? '' : ' <span class="chip" title="O último lote deste item veio de outro fornecedor">outro fornecedor no último lote</span>') + '</td>' +
+    return '<tr class="' + (+i.qtd > 0 && !PF_FORA[i.cdpro] ? 'compra' : '') + (i.lista && i.lista <= 3 ? ' l' + i.lista : '') + '"><td>' + (+i.qtd > 0 ? '<input type="checkbox" data-pfenv="' + i.cdpro + '"' + (PF_FORA[i.cdpro] ? '' : ' checked') + ' aria-label="Enviar ' + esc(i.descr) + '">' : '') + '</td><td>' + i.cdpro + '</td>' +
+      '<td class="desc">' + esc(i.descr) + (i.situa && i.situa !== 'A' ? ' <span class="chip">inativo</span>' : '')
+        + (i.origem === 'sem_cotacao' ? ' <span class="chip warn" title="Sem nenhum preço em: ' + esc(i.sem_cotacao || '') + '">sem cotação · ' + esc(i.sem_cotacao || '') + '</span>' : i.origem === 'outros' ? ' <span class="chip" title="Nunca comprado deste fornecedor: não cobre o prazo">outro fornecedor</span>' : '')
+        + (+i.transito > 0 ? ' <span class="chip ok" title="' + esc(i.transito_txt || '') + '">a caminho: ' + fmtI.format(i.transito) + ' ' + un(i) + '</span>' : '') + '</td>' +
       '<td>' + importancia(i.lista) + '</td><td class="r">' + fmtN.format(+i.e1 || 0) + '</td><td class="r">' + fmtN.format(+i.e2 || 0) + '</td>' +
       '<td class="r">' + fmtM(+i.consumo_base || 0) + ' ' + un(i) + '</td>' +
       '<td class="r">' + (i.dias_atual != null ? fmtI.format(i.dias_atual) + ' d' : '–') + '</td>' +
@@ -2088,12 +2099,13 @@ function pfDesenha(){
       '<td class="r">' + (i.total ? fmtR.format(i.total) : '–') + '</td>' +
       '<td class="r">' + (i.dias_apos != null && +i.qtd > 0 ? fmtI.format(i.dias_apos) + ' d' : '–') + '</td>' +
       '<td>' + (i.ultima ? new Date(i.ultima + 'T12:00').toLocaleDateString('pt-BR') : '–') + '</td></tr>';
-  }).join('') || '<tr><td colspan="12" class="mut">Nenhum item com esses filtros.</td></tr>';
+  }).join('') || '<tr><td colspan="13" class="mut">Nenhum item com esses filtros.</td></tr>';
 }
+$('linhasPf').addEventListener('change', function(e){ var c = e.target.closest('input[data-pfenv]'); if (!c) return; if (c.checked) delete PF_FORA[c.dataset.pfenv]; else PF_FORA[c.dataset.pfenv] = 1; pfDesenha(); });
 ['pfOrdem', 'pfTodos'].forEach(function(id){ $(id).addEventListener('change', pfDesenha); });
 $('pfCiclo').addEventListener('click', function(){
-  if (!PF) return; var its = PF.itens.filter(function(i){ return +i.qtd > 0; });
-  $('pfCicloInfo').innerHTML = '<b>' + esc(PF.fornecedor || PF.cnpj) + '</b> · ' + fmtI.format(its.length) + (its.length === 1 ? ' item' : ' itens') + ' · total sugerido ' + fmtR.format(PF.total) + ' (pelo preço da última compra)';
+  if (!PF) return; var its = pfEnviar();
+  $('pfCicloInfo').innerHTML = '<b>' + esc(PF.fornecedor || PF.cnpj) + '</b>' + ((PF.grupo || []).length > 1 ? ' (todas as ' + PF.grupo.length + ' filiais)' : '') + ' · ' + fmtI.format(its.length) + (its.length === 1 ? ' item' : ' itens') + ' · total sugerido ' + fmtR.format(its.reduce(function(t, i){ return t + (+i.total || 0); }, 0)) + ' (pelo preço da última compra) · cobertura de ' + PF.dias + ' dias';
   var d = new Date(Date.now() + 48 * 3600000); d.setMinutes(0, 0, 0);
   $('pfCicloPrazo').value = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   $('pfCicloMsg').textContent = ''; $('pfCicloDlg').showModal();
@@ -2102,7 +2114,7 @@ $('pfCicloCancelar').addEventListener('click', function(){ $('pfCicloDlg').close
 $('pfCicloAbrir').addEventListener('click', async function(){
   var v = $('pfCicloPrazo').value; if (!v) { $('pfCicloMsg').textContent = 'Informe o prazo.'; return; }
   var quando = new Date(v); if (quando - Date.now() < 11 * 60000) { $('pfCicloMsg').textContent = 'O prazo precisa ser pelo menos 10 minutos depois de agora.'; return; }
-  var its = PF.itens.filter(function(i){ return +i.qtd > 0; }).map(function(i){ return {cdpro: i.cdpro, quantidade: +i.qtd}; });
+  var its = pfEnviar().map(function(i){ return {cdpro: i.cdpro, quantidade: +i.qtd}; });
   var b = this; b.disabled = true;
   try{ var r = await rpc('compras_ciclo_fornecedor', {p_cnpj: PF.cnpj, p_itens: its, p_fecha_em: quando.toISOString()});
     $('pfCicloDlg').close(); $('pfCiclo').hidden = true; $('pfMsg').classList.remove('e');
@@ -2123,11 +2135,12 @@ $('pfCicloAbrir').addEventListener('click', async function(){
   });
   el.dataset.ph = el.placeholder;
 });
-$('pfForn').addEventListener('change', function(){ var cn = pfCnpj(), v = lerNum($('pfValor').value); if (v > 0 && cn && !(PF && PF.cnpj === cn && +PF.valor === v && +PF.base === +$('pfBase').value)) $('pfCalcular').click(); });
+$('pfForn').addEventListener('change', function(){ var cn = pfCnpj(); if (cn && !(PF && PF.cnpj === cn)) $('pfCalcular').click(); });
+$('pfDias').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('pfCalcular').click(); });
 $('pfValor').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('pfCalcular').click(); });
 $('pfCopiar').addEventListener('click', async function(){
   var n = function(v){ return v == null ? '' : String(Math.round(v * 100) / 100).replace('.', ','); };
-  var l = pfLinhas().filter(function(i){ return +i.qtd > 0; });
+  var l = pfLinhas().filter(function(i){ return +i.qtd > 0 && !PF_FORA[i.cdpro]; });
   var txt = ['Código\tDescrição\tUnidade\tLista\tEstoque F1\tEstoque F2\tConsumo ' + PF.base + 'd\tDias hoje\tQuantidade\tPreço compra\tTotal\tDias após']
     .concat(l.map(function(i){ return [i.cdpro, i.descr, i.unida, i.lista || '', n(+i.e1), n(+i.e2), n(+i.consumo_base), n(i.dias_atual), i.qtd, n(+i.preco), n(i.total), n(i.dias_apos)].join('\t'); })).join('\n');
   try{ await navigator.clipboard.writeText(txt); $('pfMsg').textContent = fmtI.format(l.length) + ' linhas copiadas. Cole no Excel.'; }
