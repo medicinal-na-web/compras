@@ -609,6 +609,13 @@
       <p class="msg e" id="ngQtdMsg" role="status" style="min-height:1em"></p>
       <div class="row" style="justify-content:flex-end; gap:8px"><button class="sec" id="ngQtdCancelar">Cancelar</button><button id="ngQtdSalvar">Salvar quantidade</button></div>
     </dialog>
+    <dialog class="qdlg" id="negDlg" aria-labelledby="negTit" style="max-width:560px; width:94vw">
+      <h3 id="negTit" style="margin:0 0 4px; font-size:15px">Negociar pelo WhatsApp</h3>
+      <p class="qsug" id="negInfo" style="margin:0 0 8px"></p>
+      <textarea id="negTexto" rows="16" style="width:100%; font-family:inherit; font-size:13px"></textarea>
+      <p class="msg" id="negMsg" role="status" style="min-height:1em"></p>
+      <div class="row" style="justify-content:flex-end; gap:8px"><button class="sec" id="negFechar">Fechar</button><button id="negCopiar">Copiar texto</button></div>
+    </dialog>
     <dialog class="qdlg" id="foraDlg" aria-labelledby="foraTit">
       <h3 id="foraTit" style="margin:0 0 4px; font-size:15px; color:var(--err)">Quantidade ou valor fora do normal</h3>
       <p class="qsug" style="margin:0 0 8px">Confira antes de fechar: o fornecedor recebe o pedido por e-mail com estes números.</p>
@@ -1126,7 +1133,7 @@ function linhasFornecedor(){
       '<td class="r"><div class="cot"><input class="min" data-c="min" inputmode="decimal" value="' + (i.qtd_min != null ? String(i.qtd_min).replace('.', ',') : '') + '" placeholder="–" aria-label="Quantidade mínima de ' + esc(i.descr) + '"> ' + un + '</div>' +
         (minAcima ? '<div class="qsug">acima do pedido: o total usa a mínima</div><div class="cot" style="margin-top:3px"><label class="qsug" style="margin:0">Validade do lote</label> <input class="valid" type="date" min="2000-01-01" max="2099-12-31" data-c="val" value="' + (i.validade || '') + '" aria-label="Validade do lote de ' + esc(i.descr) + '"></div>' + (i.validade ? '' : '<div><span class="chip warn">informe a validade do lote</span></div>') : '') + '</td>' +
       '<td class="r"><div class="cot">' + (i.preco != null ? '<button class="sec" data-c="-5" title="Reduzir 5%">−5%</button><button class="sec" data-c="-10" title="Reduzir 10%">−10%</button>' : '') +
-        '<input data-c="preco" class="' + (i.preco == null ? '' : rasc ? 'p-rasc' : 'p-trav') + '" inputmode="decimal" value="' + (i.preco != null ? String(i.preco).replace('.', ',') : '') + '" placeholder="R$ / ' + un + '" aria-label="Preço por ' + un + ' de ' + esc(i.descr) + '"></div>' +
+        '<input data-c="preco" class="' + (i.preco == null ? '' : rasc ? 'p-rasc' : 'p-trav') + '" inputmode="decimal" value="' + (i.preco != null ? brNum(ehCapsula(i) ? i.preco * 1000 : +i.preco) : '') + '" placeholder="' + (ehCapsula(i) ? 'R$ / mil' : 'R$ / ' + un) + '" aria-label="Preço por ' + (ehCapsula(i) ? 'milheiro' : un) + ' de ' + esc(i.descr) + '"></div>' + (ehCapsula(i) ? '<div class="qsug">preço por <b>milheiro</b> (mil cápsulas)</div>' : '') +
         (i.preco == null || i.fechada ? '' : rasc ? '<div><span class="tag-rasc" title="Você pode aumentar ou reduzir até confirmar ou até este horário">✎ corrigível até ' + hhmm(i.rascunho_ate) + ' · ' + minFalta(i.rascunho_ate) + '</span></div>'
           : '<div><span class="tag-trav" title="Preço confirmado: daqui em diante só é possível reduzir, no mínimo 5% de cada vez">🔒 travado · só reduzir</span></div>') +
         (i.lances > 1 ? '<div class="qsug">' + i.lances + ' lances</div>' : '') + '</td>' +
@@ -1598,21 +1605,21 @@ function desenhaNegociacao(){
     var linha = '<tr class="ng-item' + (i.lista && i.lista <= 3 ? ' l' + i.lista : '') + (i.tirado_todos ? ' inativo' : '') + '" data-ng="' + i.cdpro + '"><td>' + (i.avulso ? '<span class="chip">não cadastrado</span>' : i.cdpro) + '</td>'
       + '<td class="desc">' + esc(i.descr) + (i.cnpj_alvo != null ? ' <span class="chip man" title="Incluído na negociação: o preço é lançado pelo comprador na aba do fornecedor">incluído · ' + (i.cnpj_alvo ? esc(nomeForn(i.cnpj_alvo)) : 'todos') + '</span>' : '') + '</td><td>' + importancia(i.lista) + '</td>'
       + '<td class="r">' + (qEdit ? '<input class="ng-preco" data-ngq="' + i.cdpro + '" inputmode="decimal" value="' + String(i.quantidade).replace('.', ',') + '" title="Quantidade (item incluído na negociação)" aria-label="Quantidade de ' + esc(i.descr) + '"> ' + esc(i.unida || '') : fmtI.format(i.quantidade) + ' ' + esc(i.unida || '') + (i.pedido_fechado ? '' : '<button class="ng-qed" data-ngqtd="' + i.cdpro + '" title="Alterar a quantidade (com justificativa)" aria-label="Alterar a quantidade de ' + esc(i.descr) + '">✎</button>'))
-        + (i.qtd_ajuste ? '<div><span class="chip warn" title="De ' + fmtI.format(i.qtd_ajuste.de) + ' para ' + fmtI.format(i.qtd_ajuste.para) + ' por ' + esc(i.qtd_ajuste.por) + ' em ' + dataHora(i.qtd_ajuste.em) + ': ' + esc(i.qtd_ajuste.motivo) + '">ajustada</span></div>' : '') + '</td><td class="r" title="Estoque atual (F1 + F2): ' + fmtC(i.estoque) + ' ' + esc(i.unida || '') + '">' + (i.consumo_90d != null ? fmtC(i.consumo_90d) + ' ' + esc(i.unida || '') : '–') + '</td><td class="r">' + (ref ? fmtR.format(ref) : '–') + '</td>'
+        + (i.qtd_ajuste ? '<div><span class="chip warn" title="De ' + fmtI.format(i.qtd_ajuste.de) + ' para ' + fmtI.format(i.qtd_ajuste.para) + ' por ' + esc(i.qtd_ajuste.por) + ' em ' + dataHora(i.qtd_ajuste.em) + ': ' + esc(i.qtd_ajuste.motivo) + '">ajustada</span></div>' : '') + '</td><td class="r" title="Estoque atual (F1 + F2): ' + fmtC(i.estoque) + ' ' + esc(i.unida || '') + '">' + (i.consumo_90d != null ? fmtC(i.consumo_90d) + ' ' + esc(i.unida || '') : '–') + '</td><td class="r">' + (ref ? precoTxt(i, ref) : '–') + '</td>'
       + '<td class="r">' + (i.n_cot ? fmtI.format(i.n_cot) : '<span class="chip warn">nenhuma</span>') + '</td>'
       + '<td class="r ng-menor">' + (NG_FORN && i.cnpj_alvo != null && (i.cnpj_alvo === '' || i.cnpj_alvo === NG_FORN) && !i.pedido_fechado
           ? '<input class="ng-preco" data-ngpreco="' + i.cdpro + '" inputmode="decimal" value="' + ((i.cotacoes.filter(function(k){ return k.cnpj === NG_FORN; })[0] || {}).preco != null ? String(i.cotacoes.filter(function(k){ return k.cnpj === NG_FORN; })[0].preco).replace('.', ',') : '') + '" placeholder="R$ / ' + esc(i.unida || 'un') + '" title="Preço deste fornecedor (lançado pelo comprador)" aria-label="Preço de ' + esc(i.descr) + '">'
-          : (m ? fmtR.format(m.preco) : '–')) + '</td><td class="ng-forn">' + (m ? esc(m.fornecedor) : '') + '</td>'
-      + '<td>' + (e ? (i.escolha_manual ? '<span class="ng-esc">' + esc(e.fornecedor) + ' · ' + fmtR.format(e.preco) + '</span> <span class="chip" title="Escolhido pelo comprador no lugar do menor preço">escolha manual</span>' : '<span class="mut">menor preço</span>') + (e.qtd_min && +e.qtd_min > +i.quantidade ? '<div class="qsug">mínimo ' + fmtI.format(e.qtd_min) + ' ' + esc(i.unida || '') + ' · ' + (ke && ke.validade ? 'validade ' + fmtDia(ke.validade) : '<span class="chip warn">sem validade</span>') + '</div>' : '') + (vencChip(i, ke) ? '<div>' + vencChip(i, ke) + '</div>' : '') : '') + '</td>'
+          : (m ? precoTxt(i, m.preco) : '–')) + '</td><td class="ng-forn">' + (m ? esc(m.fornecedor) : '') + '</td>'
+      + '<td>' + (e ? (i.escolha_manual ? '<span class="ng-esc">' + esc(e.fornecedor) + ' · ' + precoTxt(i, e.preco) + '</span> <span class="chip" title="Escolhido pelo comprador no lugar do menor preço">escolha manual</span>' : '<span class="mut">menor preço</span>') + (e.qtd_min && +e.qtd_min > +i.quantidade ? '<div class="qsug">mínimo ' + fmtI.format(e.qtd_min) + ' ' + esc(i.unida || '') + ' · ' + (ke && ke.validade ? 'validade ' + fmtDia(ke.validade) : '<span class="chip warn">sem validade</span>') + '</div>' : '') + (vencChip(i, ke) ? '<div>' + vencChip(i, ke) + '</div>' : '') : '') + '</td>'
       + '<td class="r">' + (e ? fmtR.format(e.total) : '–') + (i.pedido_fechado ? '<div><span class="chip ok" title="Pedido fechado com este fornecedor">pedido fechado</span></div>' : '') + '</td>'
       + '<td class="r">' + (dif == null ? '–' : '<span class="' + (dif <= 0 ? 'eco-pos' : 'eco-neg') + '">' + (dif > 0 ? '+' : '') + fmtP.format(dif) + '</span>')
         + (i.justificar && !i.pedido_fechado ? '<div><button class="jc' + (i.lista === 1 || i.lista === 2 ? '' : ' leve') + '" data-ngjust="' + i.cdpro + '" title="Preço escolhido mais de 10% acima da referência: justifique para poder fechar o pedido">JUSTIFICAR COMPRA</button></div>'
           : (!i.justificar && i.justificativa && e && dif > 0.10 ? '<div><span class="chip ok" title="' + esc((i.justificativa.ciente ? 'Termo de ciência aceito. ' : '') + i.justificativa.texto + ' (' + i.justificativa.por + ', ' + dataHora(i.justificativa.em) + ')') + '">justificada</span></div>' : '')) + '</td>'
       + '<td class="flag"><label class="sel" title="' + (i.pedido_fechado ? 'Item de pedido já fechado: reabra o pedido para tirar.' : i.tirado_todos ? 'Tirado para todos: nenhum fornecedor fecha este item. Desmarque para voltar.' : 'Marque para tirar para todos: nenhum fornecedor que cotou poderá fechar este item.') + '"><input type="checkbox" data-ngflag="' + i.cdpro + '"' + (i.tirado_todos ? ' checked' : '') + (i.pedido_fechado ? ' disabled' : '') + ' aria-label="Tirar para todos: ' + esc(i.descr) + '"></label></td>'
-      + '<td class="ng-acoes">' + (nc > 1 && !i.tirado_todos ? '<button class="ng-mais" data-ngmais="' + i.cdpro + '" title="Ver as cotações, escolher outro fornecedor ou tirar um fornecedor">' + (aberto ? '− fechar' : '+ ' + nc + (nc === 1 ? ' cotação' : ' cotações')) + '</button>' : '') + (i.tirado_todos && !i.pedido_fechado ? '<button class="ng-voltar" data-ngvoltar="' + i.cdpro + '" title="Desfaz o Tirar: o item volta para a negociação com as cotações recebidas">↩ voltar item</button>' : '') + '</td></tr>';
-    if (aberto && i.cotacoes.length > 1 && !i.tirado_todos) linha += '<tr class="ng-det"><td colspan="14"><table class="ng-cots"><tr><th></th><th>#</th><th>Fornecedor</th><th>Preço</th><th>Qtd. mínima</th><th>Validade do lote</th><th>Total</th><th>Lances</th><th>Atualizado</th><th class="flag" title="Marcado = item tirado para este fornecedor: não pode ser comprado dele neste ciclo. Desmarque para voltar.">Tirar</th></tr>'
+      + '<td class="ng-acoes">' + (nc >= 1 && !i.tirado_todos ? '<button class="ng-mais" data-ngmais="' + i.cdpro + '" title="Ver as cotações, escolher outro fornecedor ou tirar um fornecedor">' + (aberto ? '− fechar' : '+ ' + nc + (nc === 1 ? ' cotação' : ' cotações')) + '</button>' : '') + (i.tirado_todos && !i.pedido_fechado ? '<button class="ng-voltar" data-ngvoltar="' + i.cdpro + '" title="Desfaz o Tirar: o item volta para a negociação com as cotações recebidas">↩ voltar item</button>' : '') + '</td></tr>';
+    if (aberto && i.cotacoes.length >= 1 && !i.tirado_todos) linha += '<tr class="ng-det"><td colspan="14"><table class="ng-cots"><tr><th></th><th>#</th><th>Fornecedor</th><th>Preço</th><th>Qtd. mínima</th><th>Validade do lote</th><th>Total</th><th>Lances</th><th>Atualizado</th><th class="flag" title="Marcado = item tirado para este fornecedor: não pode ser comprado dele neste ciclo. Desmarque para voltar.">Tirar</th></tr>'
       + i.cotacoes.map(function(k){ var sel = e && e.cnpj === k.cnpj, bloq = k.tirado || i.tirado_todos, acima = k.qtd_min && +k.qtd_min > +i.quantidade;
-          return '<tr class="v' + (k.pos || 'x') + (sel ? ' esc' : '') + (bloq ? ' tirado' : '') + '"><td><label class="sel" style="margin:0"><input type="radio" name="ng' + i.cdpro + '" data-ngesc="' + i.cdpro + '" value="' + k.cnpj + '"' + (sel ? ' checked' : '') + (i.pedido_fechado || bloq ? ' disabled' : '') + '> ' + (sel ? 'escolhido' : 'escolher') + '</label></td><td>' + (k.pos ? k.pos + 'º' : '–') + '</td><td>' + esc(k.fornecedor) + (k.rascunho ? ' <span class="chip" title="O fornecedor ainda pode corrigir este preço (até confirmar ou por 15 minutos)">rascunho</span>' : '') + '</td><td>' + fmtR.format(k.preco) + '</td><td>' + (k.qtd_min ? fmtI.format(k.qtd_min) + ' ' + esc(i.unida || '') : '–') + '</td><td>' + (k.validade ? fmtDia(k.validade) + vencChip(i, k) : acima ? '<span class="chip warn">falta</span>' : '–') + '</td><td>' + fmtR.format(k.total) + '</td><td>' + k.lances + (k.reduziu ? ' (reduziu)' : '') + '</td><td>' + fmtD(k.atualizado_em) + '</td>'
+          return '<tr class="v' + (k.pos || 'x') + (sel ? ' esc' : '') + (bloq ? ' tirado' : '') + '"><td><label class="sel" style="margin:0"><input type="radio" name="ng' + i.cdpro + '" data-ngesc="' + i.cdpro + '" value="' + k.cnpj + '"' + (sel ? ' checked' : '') + (i.pedido_fechado || bloq ? ' disabled' : '') + '> ' + (sel ? 'escolhido' : 'escolher') + '</label></td><td>' + (k.pos ? k.pos + 'º' : '–') + '</td><td>' + esc(k.fornecedor) + (k.rascunho ? ' <span class="chip" title="O fornecedor ainda pode corrigir este preço (até confirmar ou por 15 minutos)">rascunho</span>' : '') + '</td><td>' + precoTxt(i, k.preco) + (i.pedido_fechado ? '' : ' <button class="ng-qed" data-ngcorr="' + i.cdpro + '" data-cnpj="' + k.cnpj + '" title="Corrigir o preço que este fornecedor preencheu errado (fica registrado no histórico)" aria-label="Corrigir preço de ' + esc(k.fornecedor) + '">✎</button>') + '</td><td>' + (k.qtd_min ? fmtI.format(k.qtd_min) + ' ' + esc(i.unida || '') : '–') + '</td><td>' + (k.validade ? fmtDia(k.validade) + vencChip(i, k) : acima ? '<span class="chip warn">falta</span>' : '–') + '</td><td>' + fmtR.format(k.total) + '</td><td>' + k.lances + (k.reduziu ? ' (reduziu)' : '') + '</td><td>' + fmtD(k.atualizado_em) + '</td>'
             + '<td class="flag"><label class="sel" title="' + (i.pedido_fechado ? 'Item de pedido já fechado: reabra o pedido para tirar.' : k.tirado ? 'Tirado para este fornecedor. Desmarque para voltar.' : 'Marque para tirar para este fornecedor: o item não pode ser comprado dele neste ciclo.') + '"><input type="checkbox" data-ngflag="' + i.cdpro + '" data-cnpj="' + k.cnpj + '"' + (k.tirado ? ' checked' : '') + (i.pedido_fechado ? ' disabled' : '') + ' aria-label="Tirar ' + esc(i.descr) + ' para ' + esc(k.fornecedor) + '"></label></td></tr>'; }).join('')
       + '</table>' + (i.pedido_fechado ? '<div class="qsug">Item de pedido já fechado: reabra o pedido do fornecedor para trocar.</div>' : '') + (i.escolha_manual && !i.pedido_fechado ? '<button class="rev" data-ngvolta="' + i.cdpro + '" style="margin-top:4px">voltar ao menor preço</button>' : '') + '</td></tr>';
     return linha;
@@ -1716,10 +1723,56 @@ $('linhasNg').addEventListener('click', function(e){
     rpc('compras_negociacao_tirar', {p_ciclo: NG.ciclo.id, p_cdpro: cw, p_cnpj: null, p_tirar: false}).then(negociacao)
       .then(function(){ $('ngMsg').textContent = (iw ? iw.descr : 'Item') + ' voltou para a negociação.'; }, function(er){ falha(er); w.disabled = false; });
     return; }
+  var cr = e.target.closest('button[data-ngcorr]');
+  if (cr) { var ccd = +cr.dataset.ngcorr, ic = NG.itens.filter(function(i){ return i.cdpro === ccd; })[0], kc = ic && ic.cotacoes.filter(function(k){ return k.cnpj === cr.dataset.cnpj; })[0];
+    if (!kc) return; var cap = ehCapsula(ic);
+    var nv = window.prompt('Corrigir o preço de ' + kc.fornecedor + ' para ' + ic.descr + '\nAtual: ' + precoTxt(ic, kc.preco) + '\n\nNovo preço ' + (cap ? 'POR MILHEIRO (mil cápsulas)' : 'por ' + (ic.unida || 'unidade')) + ':', brNum(cap ? kc.preco * 1000 : +kc.preco));
+    if (nv == null) return; var vn = lerNum(nv); if (!(vn > 0)) { $('ngMsg').textContent = 'Preço inválido: nada foi alterado.'; return; }
+    cr.disabled = true;
+    rpc('compras_negociacao_preco', {p_ciclo: NG.ciclo.id, p_cdpro: ccd, p_cnpj: kc.cnpj, p_preco: cap ? vn / 1000 : vn}).then(negociacao)
+      .then(function(){ $('ngMsg').textContent = 'Preço de ' + kc.fornecedor + ' para ' + ic.descr + ' corrigido para ' + (cap ? fmtR.format(vn) + ' / mil' : fmtR4.format(vn)) + '.'; }, function(er){ falha(er); cr.disabled = false; });
+    return; }
   var b = e.target.closest('button[data-ngmais]'); if (!b) return; var cd = +b.dataset.ngmais; NG_ABERTO[cd] = !NG_ABERTO[cd]; desenhaNegociacao();
 });
 ['ngBusca', 'ngMostrar', 'ngOrdem'].forEach(function(id){ $(id).addEventListener('input', desenhaNegociacao); });
 var NG_QTD = null, NG_JC = null;
+function ehCapsula(i){ return String(i.unida || '').toUpperCase() === 'UN' && /^CAPSULA (GEL|VEG)|^CAPSULA.*HPMC/i.test(i.descr || ''); }
+function precoTxt(i, p){ return p == null ? '–' : ehCapsula(i) ? fmtR.format(+p * 1000) + ' / mil' : fmtR4.format(+p); }
+function brNum(v){ return String(Math.round(v * 10000) / 10000).replace('.', ','); }
+function ngNegociar(){
+  var f = (NG.fornecedores || []).filter(function(x){ return x.cnpj === NG_FORN; })[0] || {};
+  var its = NG.itens.map(function(i){ var k = i.cotacoes.filter(function(x){ return x.cnpj === NG_FORN; })[0];
+      return k && !k.tirado && !i.tirado_todos && !i.pedido_fechado && +i.preco_ref > 0 && +k.preco > +i.preco_ref ? {i: i, k: k} : null; })
+    .filter(Boolean).sort(function(a, b){ return (+b.k.preco - +b.i.preco_ref) * +b.i.quantidade - (+a.k.preco - +a.i.preco_ref) * +a.i.quantidade; });
+  $('negMsg').textContent = '';
+  if (!its.length) { $('negInfo').textContent = (f.fornecedor || 'Este fornecedor') + ' não tem itens cotados acima do preço de referência neste ciclo.'; $('negTexto').value = ''; $('negCopiar').disabled = true; $('negDlg').showModal(); return; }
+  var limpa = function(t){ return String(t || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim(); };
+  var pr = function(i, p){ return ehCapsula(i) ? fmtR.format(+p * 1000) + ' o milheiro' : fmtR4.format(+p) + ' / ' + limpa(i.unida || 'un'); };
+  var qt = function(i){ return ehCapsula(i) ? fmtI.format(i.quantidade) + ' cápsulas' : fmtI.format(i.quantidade) + ' ' + limpa(i.unida || ''); };
+  var totC = 0, totA = 0;
+  var blocos = its.map(function(x, n){ var i = x.i, k = x.k, q = +i.quantidade;
+    totC += +k.preco * q; totA += +i.preco_ref * q;
+    return '*' + (n + 1) + '. ' + limpa(i.descr) + '*\n'
+      + '📦 Quantidade: ' + qt(i) + '\n'
+      + '💰 Cotado: ' + pr(i, k.preco) + '\n'
+      + '🎯 Para fechar: *' + pr(i, i.preco_ref) + '* (−' + fmtP.format(1 - +i.preco_ref / +k.preco) + ')';
+  });
+  var txt = 'Olá' + (f.fornecedor ? ', *' + limpa(f.fornecedor) + '*' : '') + '! 👋\n'
+    + 'Aqui é da *Medicinal*, sobre a cotação do ciclo ' + NG.ciclo.id + '.\n\n'
+    + (its.length === 1 ? 'Este item ficou' : 'Estes ' + its.length + ' itens ficaram') + ' acima do nosso preço de referência. Se chegar no valor abaixo, fechamos com você:\n\n'
+    + blocos.join('\n\n') + '\n\n'
+    + '━━━━━━━━━━━━\n'
+    + 'Total cotado: ' + fmtR.format(totC) + '\n'
+    + 'Total para fechar: *' + fmtR.format(totA) + '*\n\n'
+    + 'Consegue atualizar no portal? https://portalcompras.medicinalnaweb.com.br\nObrigado!';
+  $('negInfo').textContent = (f.fornecedor || '') + ' · ' + its.length + (its.length === 1 ? ' item' : ' itens') + ' acima da referência. Revise se quiser e copie para colar no WhatsApp.';
+  $('negTexto').value = txt; $('negCopiar').disabled = false; $('negDlg').showModal();
+}
+$('negFechar').addEventListener('click', function(){ $('negDlg').close(); });
+$('negCopiar').addEventListener('click', async function(){
+  try{ await navigator.clipboard.writeText($('negTexto').value); $('negMsg').textContent = 'Copiado. Cole na conversa do WhatsApp com o vendedor.'; }
+  catch(e){ $('negTexto').select(); $('negMsg').textContent = 'O navegador bloqueou a cópia: o texto está selecionado, use Ctrl+C.'; }
+});
 function ngFecharPedido(conf){ return rpc('compras_negociacao_fechar_pedido', {p_ciclo: NG.ciclo.id, p_cnpj: NG_FORN, p_confirmar: !!conf}); }
 function ngPedidoFechadoMsg(r){
   $('ngMsg').textContent = (r.alterado ? 'Pedido ALTERADO fechado (substitui o anterior): ' : 'Pedido fechado: ') + fmtI.format(r.itens) + ' itens, ' + fmtR.format(r.total) + '. '
@@ -1851,6 +1904,7 @@ function abasNegociacao(c, pedidos){
   var n = f.itens, aviso = !c.fechado_para_fornecedor && c.status === 'aberto' ? '<div class="qsug">A cotação ainda está aberta: ao fechar, este fornecedor não altera mais os preços deste ciclo.</div>' : '';
   b.innerHTML = '<div><b>Pedido de ' + esc(f.fornecedor) + '</b> · ' + fmtI.format(n) + (n === 1 ? ' item ganho' : ' itens ganhos') + ' · <b>' + fmtR.format(f.total) + '</b>' + aviso + '</div>'
     + (n && nJ ? '<div class="qsug" style="color:var(--err); font-weight:700">' + fmtI.format(nJ) + (nJ === 1 ? ' compra precisa' : ' compras precisam') + ' de justificativa (preço mais de 10% acima da referência): clique em JUSTIFICAR COMPRA nos itens para poder fechar o pedido.</div>' : '')
+    + '<button class="sec mini" id="ngNegociar" title="Monta um texto para colar no WhatsApp pedindo a este fornecedor que reduza os itens cotados acima do preço de referência">NEGOCIAR</button>'
     + (n && nJ ? '<button class="mini" disabled title="Justifique as compras marcadas antes de fechar">Pedido fechado ✓</button>' : n ? '<button class="mini ok" id="ngFecharPedido">' + (NG_PCONF ? 'Confirmar: fechar e enviar e-mail ao fornecedor (cópia para você)' : 'Pedido fechado ✓') + '</button>' : '<span class="mut">Nenhum item ganho por este fornecedor.</span>');
 }
 $('ngAbas').addEventListener('click', function(e){
@@ -1942,6 +1996,7 @@ $('cnReabSim').addEventListener('click', async function(){
 });
 $('ngPedido').addEventListener('click', async function(e){
   var t = e.target.closest('button'); if (!t || !NG || !NG.ciclo) return;
+  if (t.id === 'ngNegociar') { ngNegociar(); return; }
   if (t.id === 'ngFecharPedido') {
     if (!NG_PCONF) { NG_PCONF = true; desenhaNegociacao(); setTimeout(function(){ if (NG_PCONF) { NG_PCONF = false; desenhaNegociacao(); } }, 6000); return; }
     NG_PCONF = false; t.disabled = true;
