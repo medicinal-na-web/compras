@@ -503,7 +503,7 @@
     </div>
     <div class="tw" id="twForn"><table class="tbl" id="tblForn"><thead><tr>
       <th>Descrição</th><th class="r">Quantidade</th><th class="r" title="Menor quantidade que você vende deste item">Qtd. mínima</th>
-      <th class="r">Preço por unidade</th><th class="r">Total</th><th title="Quem tem a menor cotação (aparece depois que você confirma o preço).">Quem ganha</th>
+      <th class="r">Preço por unidade</th><th class="r" title="Quantidade que você envia sem cobrar (digite; 0 = nenhuma). Também aceita percentual, ex.: 10%">Bonificação</th><th class="r" title="Preço × quantidade faturada ÷ (faturada + bonificada). É o valor que conta na disputa de menor preço.">Custo efetivo</th><th class="r">Total</th><th title="Quem tem a menor cotação (aparece depois que você confirma o preço).">Quem ganha</th>
     </tr></thead><tbody id="linhasForn"></tbody></table></div>
     <div class="tw" id="twMain"><table class="tbl" id="tbl"><thead><tr>
       <th data-k="cdpro">Cód.</th>
@@ -1148,18 +1148,17 @@ function linhasFornecedor(){
       '<td class="desc">' + esc(i.descr) + (COT_CICLOS.length > 1 ? ' <span class="chip" title="Prazo: ' + (i.fecha_em ? new Date(i.fecha_em).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '') + '">ciclo ' + i.ciclo + '</span>' : '') + (i.fechada ? ' <span class="chip err">cotação fechada</span>' : '') + (i.habitual ? ' <span class="chip" title="Último lote deste item veio de você">habitual</span>' : '') + (i.novo ? ' <span class="chip warn">novo na cotação</span>' : '') + '</td>' +
       '<td class="r"><b>' + fmtI.format(i.quantidade) + '</b> ' + un + '</td>' +
       '<td class="r"><div class="cot"><input class="min" data-c="min" inputmode="decimal" value="' + (i.qtd_min != null ? brNum(ehCapsula(i) ? i.qtd_min / 1000 : +i.qtd_min) : '') + '" placeholder="–" aria-label="Quantidade mínima de ' + esc(i.descr) + '"> ' + (ehCapsula(i) ? 'mil' : un) + '</div>' +
-        (i.preco != null && !i.fechada && !i.pedido_em ? '<div style="margin-top:4px"><button class="sec mini" data-bon="' + i.cdpro + '" title="Informe quantas unidades você envia sem cobrar. O custo efetivo cai e conta na disputa de menor preço.' + (rasc ? '' : ' Preço confirmado: a bonificação só pode aumentar.') + '">🎁 BONIFICAR</button>' + (+i.bonificacao > 0 ? ' <span class="chip ok">+' + fmtI.format(i.bonificacao) + ' ' + un + '</span>' : '') + '</div>'
-          : +i.bonificacao > 0 ? '<div style="margin-top:4px"><span class="chip ok">bonificado +' + fmtI.format(i.bonificacao) + ' ' + un + '</span></div>' : '') +
         (minAcima ? '<div class="qsug">acima do pedido: o total usa a mínima</div><div class="cot" style="margin-top:3px"><label class="qsug" style="margin:0">Validade do lote</label> <input class="valid" type="date" min="2000-01-01" max="2099-12-31" data-c="val" value="' + (i.validade || '') + '" aria-label="Validade do lote de ' + esc(i.descr) + '"></div>' + (i.validade ? '' : '<div><span class="chip warn">informe a validade do lote</span></div>') : '') + '</td>' +
       '<td class="r"><div class="cot">' + (i.preco != null ? '<button class="sec" data-c="-5" title="Reduzir 5%">−5%</button><button class="sec" data-c="-10" title="Reduzir 10%">−10%</button>' : '') +
         '<input data-c="preco" class="' + (i.preco == null ? '' : rasc ? 'p-rasc' : 'p-trav') + '" inputmode="decimal" value="' + (i.preco != null ? brNum(ehCapsula(i) ? i.preco * 1000 : +i.preco) : '') + '" placeholder="' + (ehCapsula(i) ? 'R$ / mil' : 'R$ / ' + un) + '" aria-label="Preço por ' + (ehCapsula(i) ? 'milheiro' : un) + ' de ' + esc(i.descr) + '"></div>' + (ehCapsula(i) ? '<div class="qsug">preço por <b>milheiro</b> (mil cápsulas)</div>' : '') +
         (i.preco == null || i.fechada ? '' : rasc ? '<div><span class="tag-rasc" title="Você pode aumentar ou reduzir até confirmar ou até este horário">✎ corrigível até ' + hhmm(i.rascunho_ate) + ' · ' + minFalta(i.rascunho_ate) + '</span></div>'
           : '<div><span class="tag-trav" title="Preço confirmado: daqui em diante só é possível reduzir' + (i.reducao_livre ? ' (qualquer valor abaixo do atual)' : ', no mínimo 5% de cada vez') + '">🔒 travado · só reduzir</span></div>') +
-        (+i.bonificacao > 0 && i.preco_efetivo != null ? '<div><span class="chip ok" title="Preço faturado × quantidade faturada ÷ (faturada + bonificada)">custo efetivo ' + precoTxt(i, i.preco_efetivo) + '</span></div>' : '') +
-        (i.lances > 1 ? '<div class="qsug">' + i.lances + ' lances</div>' : '') + '</td>' +
-      '<td class="r">' + (i.preco != null ? fmtR.format(+i.total || 0) + (+i.bonificacao > 0 ? '<div class="qsug">+ ' + fmtI.format(i.bonificacao) + ' ' + un + ' bonificados</div>' : '') : '–') + '</td>' +
+                (i.lances > 1 ? '<div class="qsug">' + i.lances + ' lances</div>' : '') + '</td>' +
+      '<td class="r"><div class="cot"><input class="min" data-c="bon" inputmode="decimal" value="' + (+i.bonificacao > 0 ? brNum(ehCapsula(i) ? i.bonificacao / 1000 : +i.bonificacao) : '') + '" placeholder="0"' + (i.preco == null ? ' disabled title="Informe o preço antes da bonificação"' : ' title="Quantidade enviada sem cobrar (ou percentual, ex.: 10%).' + (rasc ? '' : ' Preço confirmado: só pode aumentar.') + '"') + ' aria-label="Bonificação de ' + esc(i.descr) + '"> ' + (ehCapsula(i) ? 'mil' : un) + '</div></td>' +
+      '<td class="r">' + (+i.bonificacao > 0 && i.preco_efetivo != null ? '<b style="color:var(--ok)">' + precoTxt(i, i.preco_efetivo) + '</b>' : '<span class="mut">–</span>') + '</td>' +
+      '<td class="r">' + (i.preco != null ? fmtR.format(+i.total || 0) : '–') + '</td>' +
       '<td>' + (i.pedido_em ? '<span class="chip ok" title="Este item está no pedido fechado com você em ' + new Date(i.pedido_em).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + '">✓ pedido fechado com você</span>' : (STATUS_COT[i.status] || '')) + (rasc && !i.fechada && !i.pedido_em ? ' <button class="sec mini conf1" data-confirmar="' + i.cdpro + '" title="Trava o preço (depois só é possível reduzir) e mostra quem ganha">✓ confirmar</button>' : '') + '</td></tr>';
-  }).join('') || '<tr><td colspan="6" class="mut">' + (COT_CICLO ? 'Nenhum item da cotação aberta com este filtro. Desmarque "Só os itens que você costuma fornecer".' : 'Nenhuma cotação aberta no momento. Você recebe um e-mail quando abrir a próxima.') + '</td></tr>';
+  }).join('') || '<tr><td colspan="8" class="mut">' + (COT_CICLO ? 'Nenhum item da cotação aberta com este filtro. Desmarque "Só os itens que você costuma fornecer".' : 'Nenhuma cotação aberta no momento. Você recebe um e-mail quando abrir a próxima.') + '</td></tr>';
 }
 function tabela(){
   kpis();
@@ -1528,7 +1527,10 @@ $('linhasForn').addEventListener('change', function(e){
     i.dataset.enviado = i.value; cotar(cd, null, null, ci, i.value); return;
   }
   if (i.dataset.c === 'min') { cotar(cd, null, isNaN(v) || v <= 0 ? 0 : v, ci); return; }
-  if (i.dataset.c === 'bon') { bonificar(cd, isNaN(v) || v <= 0 ? 0 : v, ci); return; }
+  if (i.dataset.c === 'bon') {
+    var itb = COTS.find(function(x){ return x.cdpro === cd && (!ci || x.ciclo === ci); }), qb = v;
+    if (/%\s*$/.test(i.value) && itb) { qb = Math.max(+itb.quantidade || 0, +itb.qtd_min || 0) * lerNum(i.value.replace('%', '')) / 100; if (ehCapsula(itb)) qb = qb / 1000; qb = Math.round(qb * 1000) / 1000; }
+    bonificar(cd, isNaN(qb) || qb <= 0 ? 0 : qb, ci); return; }
   if (isNaN(v)) { tabela(); return; }
   if (!(v > 0)) { $('msgCopia').textContent = 'Informe um preço maior que zero.'; tabela(); return; }
   cotar(cd, Math.round(v * 10000) / 10000, null, ci);
@@ -1538,19 +1540,6 @@ $('linhasForn').addEventListener('click', function(e){
   var tr = b.closest('tr'), cd = +tr.dataset.cd, ci = +tr.dataset.ciclo || null, it = COTS.find(function(x){ return x.cdpro === cd && (!ci || x.ciclo === ci); });
   if (!it || it.preco == null) return;
   cotar(cd, Math.round(+it.preco * (1 + Number(b.dataset.c) / 100) * 10000) / 10000, null, ci);
-});
-$('linhasForn').addEventListener('click', function(e){
-  var b = e.target.closest('button[data-bon]'); if (!b) return;
-  var tr = b.closest('tr'), cd = +b.dataset.bon, ci = +tr.dataset.ciclo || null, it = COTS.find(function(x){ return x.cdpro === cd && (!ci || x.ciclo === ci); });
-  if (!it) return; var cap = ehCapsula(it), qf = Math.max(+it.quantidade || 0, +it.qtd_min || 0), un = cap ? 'mil cápsulas' : (it.unida || 'unidades');
-  var v = window.prompt('BONIFICAR: ' + it.descr + '\nPedido: ' + fmtI.format(qf) + ' ' + (it.unida || '') + ' × ' + precoTxt(it, it.preco) +
-    '\n\nQuantas ' + un + ' você envia SEM COBRAR? (ou um percentual, ex.: 10%)' + (it.status === 'rascunho' ? '' : '\nPreço confirmado: a bonificação só pode aumentar.') + '\nDigite 0 para nenhuma.',
-    +it.bonificacao > 0 ? brNum(cap ? it.bonificacao / 1000 : +it.bonificacao) : '');
-  if (v == null) return; v = String(v).trim();
-  var q = /%$/.test(v) ? Math.round(qf * lerNum(v.replace('%', '')) / 100) : lerNum(v || '0');
-  if (isNaN(q) || q < 0) { $('msgCopia').textContent = 'Quantidade inválida: nada foi alterado.'; $('msgCopia').classList.add('e'); return; }
-  if (/%$/.test(v) && cap) q = q / 1000;           /* o servidor converte cápsulas < 1000 em milheiros */
-  bonificar(cd, q, ci);
 });
 $('linhasForn').addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target.matches('input[data-c]')) e.target.blur(); });
 $('fornEscopo').addEventListener('change', function(){ limite = 200; filtrar(); tabela(); });
