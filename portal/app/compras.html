@@ -436,7 +436,7 @@
     <div class="aviso" id="avisoForn" hidden>
       <span><b>Cotação</b> da Medicinal · <span id="fornNomeTopo"></span></span>
       <label class="sel" title="Marque para ver só os itens cujo último lote veio de você"><input type="checkbox" id="fornEscopo"> Só os itens que você costuma fornecer <span class="mut" id="fornHabN"></span></label>
-      <span class="mut">Informe o preço por unidade e a quantidade mínima de venda. Você pode corrigir o preço por 15 minutos; depois de confirmado, só é possível reduzir, no mínimo 5% de cada vez.</span>
+      <span class="mut" id="fornRegra">Informe o preço por unidade e a quantidade mínima de venda. Você pode corrigir o preço por 15 minutos; depois de confirmado, só é possível reduzir, no mínimo 5% de cada vez.</span>
       <span class="prazo" id="fornPrazo" hidden></span>
       <button id="fornConfirmar" class="conf-todos" hidden title="Trava os preços em verde: depois só é possível reduzir. O resultado (quem ganha) aparece em seguida.">✓ Confirmar preços</button>
       <span class="leg-cot" id="fornLegenda"><i class="lv"></i>verde: pode corrigir (15 min ou até confirmar) <i class="lr"></i>vermelho: travado, só reduzir</span>
@@ -1045,7 +1045,7 @@ function kpis(){
       ['Cotados', fmtI.format(cot.length), 'de ' + fmtI.format(c.length)],
       ['Valor cotado', fmtR.format(cot.reduce(function(s, i){ return s + (+i.total || 0); }, 0)), ''],
       ['Com menor preço', fmtI.format(cot.filter(function(i){ return i.status === 'ganha'; }).length), 'que você ainda vê'],
-      ['Reduções feitas', fmtI.format(cot.filter(function(i){ return i.lances > 1; }).length), 'mínimo de 5% cada']
+      ['Reduções feitas', fmtI.format(cot.filter(function(i){ return i.lances > 1; }).length), c.length && c.every(function(i){ return i.reducao_livre; }) ? 'qualquer valor abaixo do atual' : 'mínimo de 5% cada']
     ];
   } else {
     var cc = filtrados.filter(function(p){ return p.qtdF > 0 && !p.inativo; });
@@ -1138,7 +1138,7 @@ function linhasFornecedor(){
       '<td class="r"><div class="cot">' + (i.preco != null ? '<button class="sec" data-c="-5" title="Reduzir 5%">−5%</button><button class="sec" data-c="-10" title="Reduzir 10%">−10%</button>' : '') +
         '<input data-c="preco" class="' + (i.preco == null ? '' : rasc ? 'p-rasc' : 'p-trav') + '" inputmode="decimal" value="' + (i.preco != null ? brNum(ehCapsula(i) ? i.preco * 1000 : +i.preco) : '') + '" placeholder="' + (ehCapsula(i) ? 'R$ / mil' : 'R$ / ' + un) + '" aria-label="Preço por ' + (ehCapsula(i) ? 'milheiro' : un) + ' de ' + esc(i.descr) + '"></div>' + (ehCapsula(i) ? '<div class="qsug">preço por <b>milheiro</b> (mil cápsulas)</div>' : '') +
         (i.preco == null || i.fechada ? '' : rasc ? '<div><span class="tag-rasc" title="Você pode aumentar ou reduzir até confirmar ou até este horário">✎ corrigível até ' + hhmm(i.rascunho_ate) + ' · ' + minFalta(i.rascunho_ate) + '</span></div>'
-          : '<div><span class="tag-trav" title="Preço confirmado: daqui em diante só é possível reduzir, no mínimo 5% de cada vez">🔒 travado · só reduzir</span></div>') +
+          : '<div><span class="tag-trav" title="Preço confirmado: daqui em diante só é possível reduzir' + (i.reducao_livre ? ' (qualquer valor abaixo do atual)' : ', no mínimo 5% de cada vez') + '">🔒 travado · só reduzir</span></div>') +
         (i.lances > 1 ? '<div class="qsug">' + i.lances + ' lances</div>' : '') + '</td>' +
       '<td class="r">' + (i.preco != null ? fmtR.format(+i.total || 0) : '–') + '</td>' +
       '<td>' + (i.pedido_em ? '<span class="chip ok" title="Este item está no pedido fechado com você em ' + new Date(i.pedido_em).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + '">✓ pedido fechado com você</span>' : (STATUS_COT[i.status] || '')) + (rasc && !i.fechada && !i.pedido_em ? ' <button class="sec mini conf1" data-confirmar="' + i.cdpro + '" title="Trava o preço (depois só é possível reduzir) e mostra quem ganha">✓ confirmar</button>' : '') + '</td></tr>';
@@ -1471,6 +1471,8 @@ async function carregaCotacao(){
   COT_CICLO = r && r.ciclo; COTS = (r && r.itens) || []; desenhaPedidosForn((r && r.pedidos) || []); COT_FECHA = r && r.fecha_em; COT_FECHADA = !!(r && r.fechada); COT_CICLOS = (r && r.ciclos) || [];
   var fp = $('fornPrazo'); fp.hidden = !COT_FECHA;
   if (COT_FECHA) { fp.className = 'prazo' + (COT_FECHADA ? ' fim' : ''); fp.textContent = COT_FECHADA ? 'Cotação fechada em ' + new Date(COT_FECHA).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + ': não aceita mais alterações.' : 'Prazo: até ' + new Date(COT_FECHA).toLocaleString('pt-BR', {weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + ' (horário de Brasília)'; }
+  var livre = COTS.length && COTS.every(function(i){ return i.reducao_livre; });
+  $('fornRegra').textContent = 'Informe o preço por unidade e a quantidade mínima de venda. Você pode corrigir o preço por 15 minutos; depois de confirmado, só é possível reduzir' + (livre ? ' (qualquer valor abaixo do atual: digite o novo preço no campo).' : ', no mínimo 5% de cada vez.');
   var nh = COTS.filter(function(i){ return i.habitual; }).length;
   $('fornHabN').textContent = '(' + nh + ')'; $('fornEscopo').disabled = !nh; if (!nh) $('fornEscopo').checked = false;
 }
