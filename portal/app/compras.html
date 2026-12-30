@@ -1133,7 +1133,7 @@ function linhasFornecedor(){
     return '<tr data-cd="' + i.cdpro + '" data-ciclo="' + (i.ciclo || '') + '"' + (i.fechada || i.pedido_em ? ' data-fechada="1"' : '') + '>' +
       '<td class="desc">' + esc(i.descr) + (COT_CICLOS.length > 1 ? ' <span class="chip" title="Prazo: ' + (i.fecha_em ? new Date(i.fecha_em).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '') + '">ciclo ' + i.ciclo + '</span>' : '') + (i.fechada ? ' <span class="chip err">cotação fechada</span>' : '') + (i.habitual ? ' <span class="chip" title="Último lote deste item veio de você">habitual</span>' : '') + (i.novo ? ' <span class="chip warn">novo na cotação</span>' : '') + '</td>' +
       '<td class="r"><b>' + fmtI.format(i.quantidade) + '</b> ' + un + '</td>' +
-      '<td class="r"><div class="cot"><input class="min" data-c="min" inputmode="decimal" value="' + (i.qtd_min != null ? String(i.qtd_min).replace('.', ',') : '') + '" placeholder="–" aria-label="Quantidade mínima de ' + esc(i.descr) + '"> ' + un + '</div>' +
+      '<td class="r"><div class="cot"><input class="min" data-c="min" inputmode="decimal" value="' + (i.qtd_min != null ? brNum(ehCapsula(i) ? i.qtd_min / 1000 : +i.qtd_min) : '') + '" placeholder="–" aria-label="Quantidade mínima de ' + esc(i.descr) + '"> ' + (ehCapsula(i) ? 'mil' : un) + '</div>' +
         (minAcima ? '<div class="qsug">acima do pedido: o total usa a mínima</div><div class="cot" style="margin-top:3px"><label class="qsug" style="margin:0">Validade do lote</label> <input class="valid" type="date" min="2000-01-01" max="2099-12-31" data-c="val" value="' + (i.validade || '') + '" aria-label="Validade do lote de ' + esc(i.descr) + '"></div>' + (i.validade ? '' : '<div><span class="chip warn">informe a validade do lote</span></div>') : '') + '</td>' +
       '<td class="r"><div class="cot">' + (i.preco != null ? '<button class="sec" data-c="-5" title="Reduzir 5%">−5%</button><button class="sec" data-c="-10" title="Reduzir 10%">−10%</button>' : '') +
         '<input data-c="preco" class="' + (i.preco == null ? '' : rasc ? 'p-rasc' : 'p-trav') + '" inputmode="decimal" value="' + (i.preco != null ? brNum(ehCapsula(i) ? i.preco * 1000 : +i.preco) : '') + '" placeholder="' + (ehCapsula(i) ? 'R$ / mil' : 'R$ / ' + un) + '" aria-label="Preço por ' + (ehCapsula(i) ? 'milheiro' : un) + ' de ' + esc(i.descr) + '"></div>' + (ehCapsula(i) ? '<div class="qsug">preço por <b>milheiro</b> (mil cápsulas)</div>' : '') +
@@ -1739,7 +1739,7 @@ $('linhasNg').addEventListener('click', function(e){
 });
 ['ngBusca', 'ngMostrar', 'ngOrdem'].forEach(function(id){ $(id).addEventListener('input', desenhaNegociacao); });
 var NG_QTD = null, NG_JC = null;
-function ehCapsula(i){ return String(i.unida || '').toUpperCase() === 'UN' && /^CAPSULA (GEL|VEG)|^CAPSULA.*HPMC/i.test(i.descr || ''); }
+function ehCapsula(i){ return String(i.unida || '').toUpperCase() === 'UN' && /^CAPSULA (GEL|VEG)|^CAPSULA.*HPMC|^DRCAPS/i.test(i.descr || ''); }
 function precoTxt(i, p){ return p == null ? '–' : ehCapsula(i) ? fmtR.format(+p * 1000) + ' / mil' : fmtR4.format(+p); }
 function brNum(v){ return String(Math.round(v * 10000) / 10000).replace('.', ','); }
 function ngNegociar(){
