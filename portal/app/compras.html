@@ -308,6 +308,20 @@
 #cmproot .ng-abas button.fechado{background:var(--okbg); border-color:var(--ok); color:var(--ok); font-weight:700}
 #cmproot .ng-abas button.fechado[aria-selected="true"]{background:var(--ok); color:#fff}
 #cmproot .ng-abas button.fechado[aria-selected="true"] small{color:#fff}
+#cmproot .ng-ciclos{display:flex; flex-wrap:wrap; gap:6px}
+#cmproot .ng-ciclos button{font-size:12.5px; font-weight:700; padding:5px 12px; border-radius:999px; border:1.5px solid var(--neg); background:var(--card); color:var(--neg); white-space:nowrap}
+#cmproot .ng-ciclos button small{font-weight:600; opacity:.8; margin-left:4px}
+#cmproot .ng-ciclos button[aria-pressed="true"]{background:var(--neg); color:#fff}
+#cmproot .ng-ciclos button.trav{border-color:var(--line); color:var(--mut)}
+#cmproot .ng-ciclos button.trav[aria-pressed="true"]{background:var(--mut); border-color:var(--mut); color:#fff}
+#cmproot #sec-negoc{gap:6px}
+#cmproot #sec-negoc .ciclo-top{gap:6px 12px}
+#cmproot #sec-negoc .ciclo-top h2{font-size:15px; gap:6px; white-space:nowrap}
+#cmproot #sec-negoc .ciclo-top .row{gap:6px}
+#cmproot #ngFiltros{grid-template-columns:minmax(200px,3fr) minmax(170px,1.3fr) minmax(140px,1fr) !important; gap:6px}
+#cmproot #ngFiltros label{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+#cmproot #ngFiltros input,#cmproot #ngFiltros select{padding:4px 8px; font-size:13px}
+#cmproot .ng-pedido .qsug{font-size:11.5px}
 #cmproot .ng-pedido{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 12px; border:1px solid var(--neg); border-radius:10px; background:var(--negbg); font-size:13px}
 #cmproot .ng-pedido.fechado{border-color:var(--ok); background:var(--okbg); color:var(--ink)}
 #cmproot .ng-pedido.fechado b{color:var(--ok)}
@@ -560,7 +574,7 @@
 
   <section id="sec-negoc" class="card" hidden>
     <div class="ciclo-top">
-      <div class="row"><h2 id="ngTitulo">Negociação</h2><select id="ngCiclo" aria-label="Ciclo" style="width:auto"></select><span id="ngPrazo"></span></div>
+      <div class="row"><h2 id="ngTitulo">Negociação</h2><div class="ng-ciclos" id="ngCiclos" role="group" aria-label="Escolher o ciclo"></div><select id="ngCiclo" aria-label="Ciclo" hidden></select><span id="ngPrazo"></span></div>
       <div class="row"><button class="sec mini" id="ngIncluir" title="Incluir um produto (com ou sem código) apontando o fornecedor; o preço é lançado na aba do fornecedor">+ Incluir item</button><button class="sec mini" id="ngAtualizar">Atualizar cotações</button><button class="sec mini" id="ngCopiar">Copiar pedido para Excel</button><button class="mini" id="ngFechar" hidden style="background:var(--neg)"></button><span class="msg" id="ngMsg" role="status"></span></div>
     </div>
     <div class="painel-incluir" id="ngIncPainel" hidden>
@@ -591,11 +605,11 @@
     <div class="ng-abas" id="ngAbas" role="tablist" aria-label="Pedido por fornecedor"></div>
     <div class="ng-pedido" id="ngPedido" hidden></div>
     <div id="ngFiltros" class="filtros base" style="grid-template-columns:minmax(200px,2fr) repeat(2,minmax(150px,1fr))">
-      <div><label for="ngBusca">Buscar item ou fornecedor</label><input id="ngBusca" placeholder="ex.: pentravan, iberoquimica"></div>
+      <div><label for="ngBusca">Buscar item ou fornecedor</label><input id="ngBusca" placeholder="Buscar item ou fornecedor (ex.: pentravan, iberoquimica)"></div>
       <div><label for="ngMostrar">Mostrar</label><select id="ngMostrar"><option value="cotados">Itens cotados</option><option value="todos">Todos os itens do ciclo</option><option value="sem">Sem cotação</option><option value="acima">Menor preço acima da referência</option><option value="justificar">Compras a justificar (&gt; 10% da ref.)</option><option value="tirados">Itens tirados</option></select></div>
       <div><label for="ngOrdem">Ordenar por</label><select id="ngOrdem"><option value="total">Maior valor</option><option value="economia">Maior economia</option><option value="descr">Alfabética</option><option value="cots">Mais cotações</option></select></div>
     </div>
-    <div class="tw" id="twNg" style="max-height:calc(100dvh - var(--hdr, 130px) - 330px)"><table class="tbl"><thead><tr>
+    <div class="tw" id="twNg" style="max-height:calc(100dvh - var(--hdr, 130px) - 250px)"><table class="tbl"><thead><tr>
       <th>Cód.</th><th>Descrição</th><th>Lista</th><th class="r">Quantidade</th><th class="r" title="Consumo físico dos últimos 90 dias (FórmulaCerta). Serve para avaliar a quantidade mínima: se o estoque atual mais a compra não forem consumidos até a validade do lote, aparece o aviso &quot;vence&quot;.">Consumo 90d</th><th class="r" title="Último preço de compra (FórmulaCerta)">Preço ref.</th><th class="r">Cotações</th>
       <th class="r">Menor preço</th><th>Fornecedor do menor preço</th><th>Escolhido</th><th class="r" title="Preço escolhido × maior entre a quantidade pedida e a mínima do fornecedor">Total</th><th class="r" title="Diferença do preço escolhido para o preço de referência">vs ref.</th><th class="flag" title="Marcado = item tirado para todos: nenhum fornecedor que cotou poderá fechá-lo. Desmarque para voltar.">Tirar</th><th></th>
     </tr></thead><tbody id="linhasNg"></tbody></table></div>
@@ -1562,15 +1576,20 @@ function desenhaNegociacao(){
   if (!NG) return;
   var c = NG.ciclo;
   $('ngCiclo').innerHTML = (NG.ciclos || []).map(function(x){ return '<option value="' + x.id + '">Ciclo ' + x.id + (x.exclusivo ? ' · exclusivo ' + x.exclusivo : '') + ' · ' + NOME_ST[x.status] + ' · ' + x.itens + ' itens' + (x.fecha_em && x.status === 'aberto' ? ' · até ' + new Date(x.fecha_em).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}) : '') + '</option>'; }).join('');
-  $('ngCiclo').hidden = !(NG.ciclos || []).length;
+  $('ngCiclo').hidden = true;
+  $('ngCiclos').innerHTML = (NG.ciclos || []).length > 0 ? NG.ciclos.map(function(x){
+    var at = c && c.id === x.id, prazo = x.fecha_em && x.status === 'aberto' ? new Date(x.fecha_em).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}).replace(',', '') : '';
+    return '<button data-ngciclo="' + x.id + '" aria-pressed="' + at + '" class="' + (x.status === 'aberto' ? '' : 'trav') + '" title="Ciclo ' + x.id + (x.exclusivo ? ' · exclusivo ' + esc(x.exclusivo) : '') + ' · ' + NOME_ST[x.status] + ' · ' + x.itens + ' itens' + (prazo ? ' · fornecedores cotam até ' + prazo : '') + '">'
+      + x.id + ' · ' + (x.exclusivo ? esc(x.exclusivo.split(',')[0].split(' ')[0]) : 'geral') + '<small>' + (prazo ? 'até ' + prazo : NOME_ST[x.status]) + '</small></button>';
+  }).join('') : '';
   if (!c) {
     $('ngTitulo').textContent = 'Negociação'; $('ngPrazo').innerHTML = ''; $('ngKpis').innerHTML = ''; $('ngFechar').hidden = true;
     $('linhasNg').innerHTML = '<tr><td colspan="12" class="mut">Ainda não há ciclo lançado. As cotações aparecem aqui assim que um ciclo é lançado (etapa 2) e os fornecedores começam a preencher.</td></tr>';
     $('linhasNgForn').innerHTML = ''; return;
   }
   $('ngCiclo').value = String(c.id);
-  $('ngTitulo').innerHTML = 'Negociação · Ciclo ' + c.id + ' <span class="st ' + c.status + '">' + NOME_ST[c.status] + '</span>';
-  $('ngPrazo').innerHTML = c.fecha_em && c.status === 'aberto' ? '<span class="prazo' + (c.fechado_para_fornecedor ? ' fim' : '') + '" style="padding:3px 10px; font-size:12px">' + (c.fechado_para_fornecedor ? 'Cotação fechada para fornecedores em ' : 'Fornecedores podem cotar até ') + dataHora(c.fecha_em) + (c.fechado_para_fornecedor ? '' : ' · ' + faltam(c.fecha_em)) + '</span>' : '';
+  $('ngTitulo').innerHTML = 'Negociação';
+  $('ngPrazo').innerHTML = c.fecha_em && c.status === 'aberto' ? '<span class="prazo' + (c.fechado_para_fornecedor ? ' fim' : '') + '" style="padding:3px 10px; font-size:12px" title="' + (c.fechado_para_fornecedor ? 'Cotação fechada para fornecedores em ' : 'Fornecedores podem cotar até ') + dataHora(c.fecha_em) + '">' + (c.fechado_para_fornecedor ? 'fechado para fornecedores' : 'fornecedores cotam por mais ' + faltam(c.fecha_em).replace(/^faltam\s*/, '')) + '</span>' : '<span class="st ' + c.status + '">' + NOME_ST[c.status] + '</span>';
   var fb = $('ngFechar'); fb.hidden = c.status !== 'aberto';
   fb.textContent = NG_CONF ? 'Confirmar: fechar o ciclo ' + c.id + ' (fornecedores param de cotar)' : 'Fechar ciclo ' + c.id;
   var its = NG.itens, cot = its.filter(function(i){ return i.escolhido; });
@@ -1618,6 +1637,7 @@ function desenhaNegociacao(){
     return ' <span class="chip err" title="Comprando ' + fmtC(r.qtd) + ' ' + un + ' com ' + fmtC(i.estoque) + ' ' + un + ' em estoque e consumo de ' + fmtC(i.consumo_90d) + ' ' + un + ' em 90 dias, '
       + (r.dura ? 'tudo dura cerca de ' + fmtI.format(r.dura) + ' dias' : 'não há consumo nos últimos 90 dias') + '; o lote vence em ' + fmtI.format(r.dv) + ' dias.">vence · sobram ~' + fmtC(r.sobra) + ' ' + un + '</span>';
   };
+  requestAnimationFrame(ngAltura);
   $('linhasNg').innerHTML = l.map(function(i){
     var m = i.menor, e = i.escolhido, ref = +i.preco_ref, dif = e && ref ? (+e.preco - ref) / ref : null, aberto = NG_ABERTO[i.cdpro], nc = i.cotacoes.length;
     var ke = e ? i.cotacoes.filter(function(k){ return k.cnpj === e.cnpj; })[0] : null;
@@ -1909,6 +1929,9 @@ $('niIncluir').addEventListener('click', async function(){
   } catch(er){ falha(er); } finally{ b.disabled = false; }
 });
 $('ngCiclo').addEventListener('change', function(){ NG_CICLO = +$('ngCiclo').value; NG_FORN = ''; NG_PCONF = false; negociacao(); });
+$('ngCiclos').addEventListener('click', function(e){ var b = e.target.closest('button[data-ngciclo]'); if (!b || b.getAttribute('aria-pressed') === 'true') return; NG_CICLO = +b.dataset.ngciclo; NG_FORN = ''; NG_PCONF = false; negociacao(); });
+function ngAltura(){ var t = $('twNg'); if (!t || t.hidden || !t.offsetParent) return; var top = t.getBoundingClientRect().top; t.style.maxHeight = Math.max(260, window.innerHeight - Math.max(top, 0) - 14) + 'px'; }
+window.addEventListener('resize', ngAltura);
 $('ngAtualizar').addEventListener('click', negociacao);
 var EMAIL_ST = {pendente:'na fila de envio', enviado:'enviado', sem_destinatario:'sem e-mail cadastrado para o fornecedor', erro:'erro no envio', dispensado:'não reenviado (pedido sem mudança: vale o e-mail anterior)'};
 function abasNegociacao(c, pedidos){
@@ -1932,9 +1955,9 @@ function abasNegociacao(c, pedidos){
     return;
   }
   var nJ = NG.itens.filter(function(i){ return i.justificar && !i.pedido_fechado && i.escolhido && i.escolhido.cnpj === NG_FORN; }).length;
-  var n = f.itens, aviso = !c.fechado_para_fornecedor && c.status === 'aberto' ? '<div class="qsug">A cotação ainda está aberta: ao fechar, este fornecedor não altera mais os preços deste ciclo.</div>' : '';
+  var n = f.itens, aviso = !c.fechado_para_fornecedor && c.status === 'aberto' ? ' <span class="qsug" title="A cotação ainda está aberta: ao fechar, este fornecedor não altera mais os preços deste ciclo.">· cotação ainda aberta</span>' : '';
   b.innerHTML = '<div><b>Pedido de ' + esc(f.fornecedor) + '</b> · ' + fmtI.format(n) + (n === 1 ? ' item ganho' : ' itens ganhos') + ' · <b>' + fmtR.format(f.total) + '</b>' + aviso + '</div>'
-    + (n && nJ ? '<div class="qsug" style="color:var(--err); font-weight:700">' + fmtI.format(nJ) + (nJ === 1 ? ' compra precisa' : ' compras precisam') + ' de justificativa (preço mais de 10% acima da referência): clique em JUSTIFICAR COMPRA nos itens para poder fechar o pedido.</div>' : '')
+    + (n && nJ ? '<div class="qsug" style="color:var(--err); font-weight:700" title="Preço mais de 10% acima da referência: clique em JUSTIFICAR COMPRA nos itens (filtro Mostrar → Compras a justificar) para poder fechar o pedido.">' + fmtI.format(nJ) + (nJ === 1 ? ' compra a justificar' : ' compras a justificar') + ' antes de fechar</div>' : '')
     + '<button class="sec mini" id="ngNegociar" title="Monta um texto para colar no WhatsApp pedindo a este fornecedor que reduza os itens cotados acima do preço de referência">NEGOCIAR</button>'
     + (n && nJ ? '<button class="mini" disabled title="Justifique as compras marcadas antes de fechar">Pedido fechado ✓</button>' : n ? '<button class="mini ok" id="ngFecharPedido">' + (NG_PCONF ? 'Confirmar: fechar e enviar e-mail ao fornecedor (cópia para você)' : 'Pedido fechado ✓') + '</button>' : '<span class="mut">Nenhum item ganho por este fornecedor.</span>');
 }
