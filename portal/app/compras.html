@@ -1134,13 +1134,15 @@ function linhasFornecedor(){
       '<td class="desc">' + esc(i.descr) + (COT_CICLOS.length > 1 ? ' <span class="chip" title="Prazo: ' + (i.fecha_em ? new Date(i.fecha_em).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '') + '">ciclo ' + i.ciclo + '</span>' : '') + (i.fechada ? ' <span class="chip err">cotação fechada</span>' : '') + (i.habitual ? ' <span class="chip" title="Último lote deste item veio de você">habitual</span>' : '') + (i.novo ? ' <span class="chip warn">novo na cotação</span>' : '') + '</td>' +
       '<td class="r"><b>' + fmtI.format(i.quantidade) + '</b> ' + un + '</td>' +
       '<td class="r"><div class="cot"><input class="min" data-c="min" inputmode="decimal" value="' + (i.qtd_min != null ? brNum(ehCapsula(i) ? i.qtd_min / 1000 : +i.qtd_min) : '') + '" placeholder="–" aria-label="Quantidade mínima de ' + esc(i.descr) + '"> ' + (ehCapsula(i) ? 'mil' : un) + '</div>' +
+        (i.preco != null && !i.fechada && !i.pedido_em || +i.bonificacao > 0 ? '<div class="cot" style="margin-top:3px" title="Quantidade que você envia sem cobrar. O custo efetivo cai e conta na disputa de menor preço.' + (rasc ? '' : ' Preço confirmado: a bonificação só pode aumentar.') + '"><label class="qsug" style="margin:0">Bonificação</label> <input class="min" data-c="bon" inputmode="decimal" value="' + (+i.bonificacao > 0 ? brNum(ehCapsula(i) ? i.bonificacao / 1000 : +i.bonificacao) : '') + '" placeholder="0" aria-label="Quantidade bonificada de ' + esc(i.descr) + '"' + (i.fechada || i.pedido_em ? ' disabled' : '') + '> ' + (ehCapsula(i) ? 'mil' : un) + '</div>' : '') +
         (minAcima ? '<div class="qsug">acima do pedido: o total usa a mínima</div><div class="cot" style="margin-top:3px"><label class="qsug" style="margin:0">Validade do lote</label> <input class="valid" type="date" min="2000-01-01" max="2099-12-31" data-c="val" value="' + (i.validade || '') + '" aria-label="Validade do lote de ' + esc(i.descr) + '"></div>' + (i.validade ? '' : '<div><span class="chip warn">informe a validade do lote</span></div>') : '') + '</td>' +
       '<td class="r"><div class="cot">' + (i.preco != null ? '<button class="sec" data-c="-5" title="Reduzir 5%">−5%</button><button class="sec" data-c="-10" title="Reduzir 10%">−10%</button>' : '') +
         '<input data-c="preco" class="' + (i.preco == null ? '' : rasc ? 'p-rasc' : 'p-trav') + '" inputmode="decimal" value="' + (i.preco != null ? brNum(ehCapsula(i) ? i.preco * 1000 : +i.preco) : '') + '" placeholder="' + (ehCapsula(i) ? 'R$ / mil' : 'R$ / ' + un) + '" aria-label="Preço por ' + (ehCapsula(i) ? 'milheiro' : un) + ' de ' + esc(i.descr) + '"></div>' + (ehCapsula(i) ? '<div class="qsug">preço por <b>milheiro</b> (mil cápsulas)</div>' : '') +
         (i.preco == null || i.fechada ? '' : rasc ? '<div><span class="tag-rasc" title="Você pode aumentar ou reduzir até confirmar ou até este horário">✎ corrigível até ' + hhmm(i.rascunho_ate) + ' · ' + minFalta(i.rascunho_ate) + '</span></div>'
           : '<div><span class="tag-trav" title="Preço confirmado: daqui em diante só é possível reduzir' + (i.reducao_livre ? ' (qualquer valor abaixo do atual)' : ', no mínimo 5% de cada vez') + '">🔒 travado · só reduzir</span></div>') +
+        (+i.bonificacao > 0 && i.preco_efetivo != null ? '<div><span class="chip ok" title="Preço faturado × quantidade faturada ÷ (faturada + bonificada)">custo efetivo ' + precoTxt(i, i.preco_efetivo) + '</span></div>' : '') +
         (i.lances > 1 ? '<div class="qsug">' + i.lances + ' lances</div>' : '') + '</td>' +
-      '<td class="r">' + (i.preco != null ? fmtR.format(+i.total || 0) : '–') + '</td>' +
+      '<td class="r">' + (i.preco != null ? fmtR.format(+i.total || 0) + (+i.bonificacao > 0 ? '<div class="qsug">+ ' + fmtI.format(i.bonificacao) + ' ' + un + ' bonificados</div>' : '') : '–') + '</td>' +
       '<td>' + (i.pedido_em ? '<span class="chip ok" title="Este item está no pedido fechado com você em ' + new Date(i.pedido_em).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + '">✓ pedido fechado com você</span>' : (STATUS_COT[i.status] || '')) + (rasc && !i.fechada && !i.pedido_em ? ' <button class="sec mini conf1" data-confirmar="' + i.cdpro + '" title="Trava o preço (depois só é possível reduzir) e mostra quem ganha">✓ confirmar</button>' : '') + '</td></tr>';
   }).join('') || '<tr><td colspan="6" class="mut">' + (COT_CICLO ? 'Nenhum item da cotação aberta com este filtro. Desmarque "Só os itens que você costuma fornecer".' : 'Nenhuma cotação aberta no momento. Você recebe um e-mail quando abrir a próxima.') + '</td></tr>';
 }
@@ -1476,6 +1478,18 @@ async function carregaCotacao(){
   var nh = COTS.filter(function(i){ return i.habitual; }).length;
   $('fornHabN').textContent = '(' + nh + ')'; $('fornEscopo').disabled = !nh; if (!nh) $('fornEscopo').checked = false;
 }
+async function bonificar(cd, qtd, ciclo){
+  $('msgCopia').textContent = ''; $('msgCopia').classList.remove('e');
+  try{
+    var r = await rpc('compras_cotar_bonificacao', {p_cdpro: cd, p_qtd: qtd, p_ciclo: ciclo || null});
+    await carregaCotacao(); filtrar(); tabela();
+    var it = COTS.find(function(x){ return x.cdpro === cd && (!ciclo || x.ciclo === ciclo); });
+    $('msgCopia').textContent = r && +r.bonificacao > 0 && it ? 'Bonificação registrada: custo efetivo ' + precoTxt(it, r.preco_efetivo) + ' (o faturado continua ' + precoTxt(it, r.preco) + ').' : 'Bonificação retirada.';
+  }catch(e){
+    $('msgCopia').textContent = e.message; $('msgCopia').classList.add('e');
+    await carregaCotacao().catch(function(){}); filtrar(); tabela();
+  }
+}
 async function cotar(cd, preco, min, ciclo, validade){
   $('msgCopia').textContent = ''; $('msgCopia').classList.remove('e');
   try{
@@ -1499,6 +1513,7 @@ $('linhasForn').addEventListener('change', function(e){
     i.dataset.enviado = i.value; cotar(cd, null, null, ci, i.value); return;
   }
   if (i.dataset.c === 'min') { cotar(cd, null, isNaN(v) || v <= 0 ? 0 : v, ci); return; }
+  if (i.dataset.c === 'bon') { bonificar(cd, isNaN(v) || v <= 0 ? 0 : v, ci); return; }
   if (isNaN(v)) { tabela(); return; }
   if (!(v > 0)) { $('msgCopia').textContent = 'Informe um preço maior que zero.'; tabela(); return; }
   cotar(cd, Math.round(v * 10000) / 10000, null, ci);
