@@ -1087,10 +1087,20 @@ async function recarregaAtivo(){ montaAtivo(await rpc('compras_ciclo_detalhe', {
 var cicloDoItem = function(cd){ return ATIVO && (cd in ATIVO.itens) ? ATIVO : null; };
 
 /* ---------------- KPIs ---------------- */
+function faseBonif(){ return COTS.length > 0 && COTS.every(function(i){ return i.fechada && i.bonif_aberta && !i.pedido_em; }); }
 function kpis(){
   var cards;
   if (PERM.forn) {
     var c = COTS, cot = c.filter(function(i){ return i.preco != null; });
+    if (faseBonif()) {
+      var vb = (BX || []).reduce(function(s, b){ return s + (+b.valor_ref || 0); }, 0);
+      cards = [
+        ['Itens que você cotou', fmtI.format(cot.length), 'ciclo ' + COT_CICLO + ' · preços travados'],
+        ['Valor cotado', fmtR.format(cot.reduce(function(s, i){ return s + (+i.total || 0); }, 0)), ''],
+        ['Com menor preço', fmtI.format(cot.filter(function(i){ return i.status === 'ganha'; }).length), 'de ' + fmtI.format(cot.length)],
+        ['Bonificação lançada', fmtR.format(vb), (BX || []).length + ((BX || []).length === 1 ? ' item' : ' itens') + ' no quadro verde']
+      ];
+    } else
     cards = [
       ['Itens na cotação', fmtI.format(c.length), COT_CICLO ? 'ciclo ' + COT_CICLO + (filtrados.length < c.length ? ' · ' + fmtI.format(filtrados.length) + ' na tela' : '') : 'nenhuma cotação aberta'],
       ['Cotados', fmtI.format(cot.length), 'de ' + fmtI.format(c.length)],
@@ -1139,7 +1149,8 @@ function calor(p){
 function filtrar(){
   if (PERM.forn) {
     var so = $('fornEscopo').checked;
-    filtrados = COTS.filter(function(i){ return !so || i.habitual; });
+    var faseB = faseBonif();
+    filtrados = COTS.filter(function(i){ return (!so || i.habitual) && (!faseB || i.preco != null); });
     return;
   }
   var q = $('fBusca').value.trim().toLowerCase(), ind = $('fIndica').value, li = $('fLista').value, ct = $('fCtrl').value, si = $('fSitua').value;
@@ -1553,6 +1564,7 @@ function bxResumo(ci){
 }
 async function bxCarrega(){ if (!PERM || !PERM.forn) return; BX = await rpc('compras_bonif_extra_listar', {}) || []; bxDesenha(); }
 function bxDesenha(){
+  try { if (PERM.forn) kpis(); } catch(e){}
   var ab = bxCiclosAbertos(), box = $('bxForn');
   box.hidden = !ab.length && !BX.length; if (box.hidden) return;
   var sel = $('bxCiclo'), atual = sel.value;
