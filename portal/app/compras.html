@@ -328,6 +328,9 @@
 #cmproot .bx-res > div{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:6px 12px; min-width:150px}
 #cmproot .bx-res small{display:block; font-size:11px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; color:var(--mut)}
 #cmproot .bx-res b{font-size:17px}
+#cmproot .bx-res > div.bx-ped{background:var(--brand); border-color:var(--brand); color:#fff; min-width:210px}
+#cmproot .bx-res > div.bx-ped small,#cmproot .bx-res > div.bx-ped .mut{color:rgba(255,255,255,.85)}
+#cmproot .bx-res > div.bx-ped b{font-size:22px}
 #cmproot .bx-bar{flex:1 1 220px; display:flex; flex-direction:column; justify-content:center; gap:4px}
 #cmproot .bx-bar i{display:block; height:10px; border-radius:99px; background:var(--line); overflow:hidden}
 #cmproot .bx-bar i span{display:block; height:100%; background:var(--ok)}
@@ -349,6 +352,11 @@
 #cmproot .ng-pedido{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 12px; border:1px solid var(--neg); border-radius:10px; background:var(--negbg); font-size:13px}
 #cmproot .ng-pedido.fechado{border-color:var(--ok); background:var(--okbg); color:var(--ink)}
 #cmproot .ng-pedido.fechado b{color:var(--ok)}
+#cmproot .ng-total{margin-left:auto; text-align:right; padding:4px 14px; border-radius:10px; background:var(--card); border:2px solid var(--neg); white-space:nowrap; line-height:1.1}
+#cmproot .ng-total small{display:block; font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--mut)}
+#cmproot .ng-total b{font-size:22px; color:var(--ink)}
+#cmproot .ng-pedido.fechado .ng-total{border-color:var(--ok)}
+#cmproot .ng-pedido.fechado .ng-total b{color:var(--ok)}
 #cmproot .ng-pedido button.ok{background:var(--ok); color:#fff; border-color:var(--ok); white-space:nowrap}
 
 /* tela inicial (wallpaper) */
@@ -1095,8 +1103,8 @@ function kpis(){
     if (faseBonif()) {
       var vb = (BX || []).reduce(function(s, b){ return s + (+b.valor_ref || 0); }, 0);
       cards = [
-        ['Itens que você cotou', fmtI.format(cot.length), 'ciclo ' + COT_CICLO + ' · preços travados'],
-        ['Valor cotado', fmtR.format(cot.reduce(function(s, i){ return s + (+i.total || 0); }, 0)), ''],
+        ['Valor do pedido (previsto)', fmtR.format(cot.filter(function(i){ return i.status === 'ganha'; }).reduce(function(s, i){ return s + (+i.total || 0); }, 0)), fmtI.format(cot.filter(function(i){ return i.status === 'ganha'; }).length) + ' itens com o seu menor preço'],
+        ['Valor cotado', fmtR.format(cot.reduce(function(s, i){ return s + (+i.total || 0); }, 0)), fmtI.format(cot.length) + ' itens cotados · ciclo ' + COT_CICLO],
         ['Com menor preço', fmtI.format(cot.filter(function(i){ return i.status === 'ganha'; }).length), 'de ' + fmtI.format(cot.length)],
         ['Bonificação lançada', fmtR.format(vb), (BX || []).length + ((BX || []).length === 1 ? ' item' : ' itens') + ' no quadro verde']
       ];
@@ -1555,9 +1563,11 @@ function bxResumo(ci){
   its.forEach(function(i){ var q = Math.max(+i.quantidade || 0, +i.qtd_min || 0), pe = i.preco_efetivo != null ? +i.preco_efetivo : +i.preco, d = (pe - +i.preco_ref) * q;
     if (d > 0.005) { dif += d; acima.push(i.descr + ': ' + precoTxt(i, pe) + ' × ' + fmtI.format(q) + ' (referência ' + precoTxt(i, i.preco_ref) + ') = ' + fmtR.format(d)); } });
   var bx = BX.filter(function(b){ return !ci || b.ciclo === ci; }), am = bx.reduce(function(s, b){ return s + (+b.valor_ref || 0); }, 0), aval = bx.filter(function(b){ return b.valor_ref == null; }).length;
-  var el = $('bxRes'); el.hidden = !dif && !am; if (el.hidden) return;
+  var el = $('bxRes'); el.hidden = false;
   var pc = dif > 0 ? Math.min(100, Math.round(am / dif * 100)) : 100, falta = Math.max(0, dif - am);
-  el.innerHTML = '<div title="' + esc(acima.join('\n')) + '"><small>Diferença para o preço de referência</small><b>' + fmtR.format(dif) + '</b> <span class="mut" style="font-size:12px">' + acima.length + (acima.length === 1 ? ' item acima' : ' itens acima') + '</span></div>'
+  var ganha = COTS.filter(function(i){ return (!ci || i.ciclo === ci) && i.preco != null && i.status === 'ganha'; }), vped = ganha.reduce(function(s, i){ return s + (+i.total || 0); }, 0);
+  el.innerHTML = '<div class="bx-ped" title="Soma dos itens em que você tem o menor preço (preço × maior entre a quantidade pedida e a sua mínima). O pedido final é confirmado pela Medicinal no fechamento."><small>Valor do pedido (previsto)</small><b>' + fmtR.format(vped) + '</b> <span class="mut" style="font-size:12px">' + ganha.length + (ganha.length === 1 ? ' item' : ' itens') + '</span></div>'
+    + '<div title="' + esc(acima.join('\n')) + '"><small>Diferença para o preço de referência</small><b>' + fmtR.format(dif) + '</b> <span class="mut" style="font-size:12px">' + acima.length + (acima.length === 1 ? ' item acima' : ' itens acima') + '</span></div>'
     + '<div><small>Amortização com bonificação</small><b style="color:var(--ok)">' + fmtR.format(am) + '</b>' + (aval ? ' <span class="mut" style="font-size:12px">+' + aval + ' a avaliar</span>' : '') + '</div>'
     + '<div><small>' + (falta > 0 ? 'Falta cobrir' : 'Diferença coberta') + '</small><b style="color:' + (falta > 0 ? 'var(--err)' : 'var(--ok)') + '">' + (falta > 0 ? fmtR.format(falta) : '✓ 100%') + '</b></div>'
     + '<div class="bx-bar"><small>' + pc + '% da diferença amortizada</small><i><span style="width:' + pc + '%"></span></i></div>';
@@ -1695,6 +1705,7 @@ async function negociacao(){
   desenhaNegociacao();
 }
 var NG_CONF = false, NG_BX = [];
+function ngTotal(v, n){ return '<div class="ng-total" title="Total do pedido deste fornecedor (preço faturado × maior entre a quantidade pedida e a mínima)"><small>Total do pedido</small><b>' + fmtR.format(+v || 0) + '</b><div class="qsug">' + fmtI.format(n || 0) + ((n || 0) === 1 ? ' item' : ' itens') + '</div></div>'; }
 function ngBxHtml(cn){
   var bx = NG_BX.filter(function(b){ return b.cnpj === cn; }); if (!bx.length) return '';
   var v = bx.reduce(function(s, b){ return s + (+b.valor_ref || 0); }, 0), semRef = bx.filter(function(b){ return b.valor_ref == null; }).length;
@@ -2083,12 +2094,13 @@ function abasNegociacao(c, pedidos){
   if (p) {
     b.innerHTML = '<div><b>✓ Pedido fechado</b> · ' + esc(f.fornecedor) + ' · ' + fmtI.format(p.itens) + (p.itens === 1 ? ' item' : ' itens') + ' · <b>' + fmtR.format(p.total) + '</b>' + ngBxHtml(NG_FORN)
       + '<div class="qsug">Fechado em ' + dataHora(p.fechado_em) + ' por ' + esc(p.fechado_por) + ' · e-mail ' + (EMAIL_ST[p.email] || p.email || '–') + ((p.email_para || []).length ? ' (' + esc(p.email_para.join(', ')) + ')' : '') + '</div></div>'
+      + ngTotal(p.total, p.itens)
       + ('<button class="sec mini" id="ngReabrir" title="Desfaz o fechamento para alterar: fornecedor escolhido, preço e quantidade voltam a poder mudar. Ao fechar de novo, o fornecedor recebe um e-mail de PEDIDO ALTERADO que substitui o anterior.">Reabrir pedido</button>');
     return;
   }
   var nJ = NG.itens.filter(function(i){ return i.justificar && !i.pedido_fechado && i.escolhido && i.escolhido.cnpj === NG_FORN; }).length;
   var n = f.itens, aviso = !c.fechado_para_fornecedor && c.status === 'aberto' ? ' <span class="qsug" title="A cotação ainda está aberta: ao fechar, este fornecedor não altera mais os preços deste ciclo.">· cotação ainda aberta</span>' : '';
-  b.innerHTML = '<div><b>Pedido de ' + esc(f.fornecedor) + '</b> · ' + fmtI.format(n) + (n === 1 ? ' item ganho' : ' itens ganhos') + ' · <b>' + fmtR.format(f.total) + '</b>' + aviso + ngBxHtml(NG_FORN) + '</div>'
+  b.innerHTML = '<div><b>Pedido de ' + esc(f.fornecedor) + '</b> · ' + fmtI.format(n) + (n === 1 ? ' item ganho' : ' itens ganhos') + ' · <b>' + fmtR.format(f.total) + '</b>' + aviso + ngBxHtml(NG_FORN) + '</div>' + ngTotal(f.total, n)
     + (n && nJ ? '<div class="qsug" style="color:var(--err); font-weight:700" title="Preço mais de 10% acima da referência: clique em JUSTIFICAR COMPRA nos itens (filtro Mostrar → Compras a justificar) para poder fechar o pedido.">' + fmtI.format(nJ) + (nJ === 1 ? ' compra a justificar' : ' compras a justificar') + (ME && ME.papel === 'admin' ? ' · como administrador você pode fechar sem justificar (fica registrado)' : ' antes de fechar') + '</div>' : '')
     + '<button class="sec mini" id="ngNegociar" title="Monta um texto para colar no WhatsApp pedindo a este fornecedor que reduza os itens cotados acima do preço de referência">NEGOCIAR</button>'
     + (n && nJ && !(ME && ME.papel === 'admin') ? '<button class="mini" disabled title="Justifique as compras marcadas antes de fechar">Pedido fechado ✓</button>' : n ? '<button class="mini ok" id="ngFecharPedido">' + (NG_PCONF ? 'Confirmar: fechar e enviar e-mail ao fornecedor (cópia para você)' : 'Pedido fechado ✓') + '</button>' : '<span class="mut">Nenhum item ganho por este fornecedor.</span>');
