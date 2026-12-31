@@ -1511,7 +1511,7 @@ function desenhaPedidosForn(ps){
 }
 async function carregaCotacao(){
   var r = await rpc('compras_cotacao_listar', {p_todos: true});
-  COT_CICLO = r && r.ciclo; COTS = (r && r.itens) || []; desenhaPedidosForn((r && r.pedidos) || []); COT_FECHA = r && r.fecha_em; COT_FECHADA = !!(r && r.fechada); COT_CICLOS = (r && r.ciclos) || [];
+  COT_CICLO = r && r.ciclo; COTS = (r && r.itens) || []; desenhaPedidosForn(((r && r.pedidos) || []).filter(function(p){ return ((r && r.ciclos) || []).some(function(c){ return c.id === p.ciclo; }); })); COT_FECHA = r && r.fecha_em; COT_FECHADA = !!(r && r.fechada); COT_CICLOS = (r && r.ciclos) || [];
   var fp = $('fornPrazo'); fp.hidden = !COT_FECHA;
   if (COT_FECHA) { fp.className = 'prazo' + (COT_FECHADA ? ' fim' : ''); fp.textContent = COT_FECHADA ? 'Cotação fechada em ' + new Date(COT_FECHA).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + ': não aceita mais alterações.' : 'Prazo: até ' + new Date(COT_FECHA).toLocaleString('pt-BR', {weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + ' (horário de Brasília)'; }
   var bjan = (COT_CICLOS || []).filter(function(c){ return c.bonif_ate; })[0];
