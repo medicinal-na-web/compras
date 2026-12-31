@@ -71,7 +71,18 @@
 #cmproot .cot input{width:96px; text-align:right; padding:4px 6px; font-weight:700}
 #cmproot .cot input.min{width:80px; font-weight:600}
 #cmproot .cot button{font-size:11px; padding:4px 7px; border-radius:6px}
-#cmproot #tblForn td.desc{max-width:none; min-width:220px}
+#cmproot #tblForn{width:auto; min-width:min(100%, 1100px); font-size:14px}
+#cmproot #tblForn th{font-size:12.5px; padding:8px 10px}
+#cmproot #tblForn td{padding:6px 10px; vertical-align:middle}
+#cmproot #tblForn td.desc{max-width:380px; min-width:240px; font-weight:600}
+#cmproot #tblForn td.desc .chip{font-weight:600}
+#cmproot #tblForn .cot input{font-size:14px; padding:5px 7px}
+#cmproot #tblForn .cot input.min{width:84px}
+#cmproot #tblForn .cot input.valid{width:140px}
+#cmproot #tblForn .cot input.valid.falta{border:2px solid #d97706; background:#fffbeb}
+#cmproot #tblForn .un{color:var(--mut); font-size:12px; min-width:22px; text-align:left}
+#cmproot #tblForn .aviso-min{color:#b45309; cursor:help; font-weight:700}
+#cmproot #tblForn td.qg .chip{font-size:12px}
 #cmproot .mini-kpis{display:flex; flex-wrap:wrap; gap:6px}
 #cmproot .sel{display:inline-flex; align-items:center; gap:6px; cursor:pointer; margin:0; font-size:inherit; color:inherit; font-weight:inherit}
 #cmproot .sel input{width:auto; margin:0; accent-color:var(--brand)}
@@ -528,8 +539,8 @@
       <div class="row" id="acoesConta"><button class="sec mini perigo" id="desfazer" hidden></button><button class="sec mini" id="copiar">Copiar para Excel</button><span class="msg" id="msgCopia" role="status"></span></div>
     </div>
     <div class="tw" id="twForn"><table class="tbl" id="tblForn"><thead><tr>
-      <th>Descrição</th><th class="r">Quantidade</th><th class="r" title="Menor quantidade que você vende deste item">Qtd. mínima</th>
-      <th class="r">Preço por unidade</th><th class="r" title="Quantidade que você envia sem cobrar (digite; 0 = nenhuma). Também aceita percentual, ex.: 10%">Bonificação</th><th class="r" title="Preço × quantidade faturada ÷ (faturada + bonificada). É o valor que conta na disputa de menor preço.">Custo efetivo</th><th class="r">Total</th><th title="Quem tem a menor cotação (aparece depois que você confirma o preço).">Quem ganha</th>
+      <th>Descrição</th><th class="r">Quantidade</th><th class="r" title="Menor quantidade que você vende deste item">Qtd. mínima</th><th class="r" title="Validade do lote: obrigatória quando a quantidade mínima passa do pedido">Validade</th>
+      <th class="r">Preço / unid.</th><th class="r" title="Quantidade que você envia sem cobrar (digite; 0 = nenhuma). Também aceita percentual, ex.: 10%">Bonificação</th><th class="r" title="Preço × quantidade faturada ÷ (faturada + bonificada). É o valor que conta na disputa de menor preço.">Custo efetivo</th><th class="r">Total</th><th title="Quem tem a menor cotação (aparece depois que você confirma o preço).">Quem ganha</th>
     </tr></thead><tbody id="linhasForn"></tbody></table></div>
     <div class="tw" id="twMain"><table class="tbl" id="tbl"><thead><tr>
       <th data-k="cdpro">Cód.</th>
@@ -1159,9 +1170,9 @@ var NOME_LISTA = {1:'essencial', 2:'alta', 3:'média', 4:'baixa', 5:'mínima'};
 var importancia = function(l){ return l == null ? '–' : '<span class="imp" title="Lista ' + l + ' · importância ' + NOME_LISTA[l] + '">' + [1,2,3,4,5].map(function(i){ return '<i class="' + (i <= 6 - l ? 'on' : '') + '"></i>'; }).join('') + '<b class="n' + l + '">' + l + '</b></span>'; };
 var cob = function(v, lim){ return v === null ? '<span class="chip">sem consumo</span>' : '<span class="chip ' + (v <= lim ? 'err' : v <= lim * 2 ? 'warn' : 'ok') + '">' + fmtI.format(v) + ' d</span>'; };
 var STATUS_COT = {
-  aguarda: '<span class="chip">aguardando seu preço</span>',
-  ganha: '<span class="chip ok">você tem o menor preço</span>',
-  perde: '<span class="chip warn">existe um preço menor</span>',
+  aguarda: '<span class="chip">aguarda preço</span>',
+  ganha: '<span class="chip ok">✓ menor preço</span>',
+  perde: '<span class="chip warn">há preço menor</span>',
   rascunho: '<span class="chip" title="O resultado aparece depois que você confirma o preço (ou após 15 minutos).">confirme para ver</span>',
   cego: '<span class="chip" title="Depois que você reduz o preço, o resultado só aparece no fechamento da cotação.">lance enviado · resultado no fechamento</span>'
 };
@@ -1171,20 +1182,20 @@ function linhasFornecedor(){
   return filtrados.slice(0, limite).map(function(i){
     var un = esc(i.unida), minAcima = i.qtd_min && +i.qtd_min > +i.quantidade, rasc = i.status === 'rascunho';
     return '<tr data-cd="' + i.cdpro + '" data-ciclo="' + (i.ciclo || '') + '"' + (i.fechada || i.pedido_em ? ' data-fechada="1"' : '') + (i.bonif_aberta && !i.pedido_em ? ' data-bonif="1"' : '') + '>' +
-      '<td class="desc">' + esc(i.descr) + (COT_CICLOS.length > 1 ? ' <span class="chip" title="Prazo: ' + (i.fecha_em ? new Date(i.fecha_em).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '') + '">ciclo ' + i.ciclo + '</span>' : '') + (i.fechada ? (i.bonif_aberta && !i.pedido_em ? ' <span class="chip warn" title="Preço travado: só a bonificação pode ser lançada">preço travado</span>' : ' <span class="chip err">cotação fechada</span>') : '') + (i.habitual ? ' <span class="chip" title="Último lote deste item veio de você">habitual</span>' : '') + (i.novo ? ' <span class="chip warn">novo na cotação</span>' : '') + '</td>' +
-      '<td class="r"><b>' + fmtI.format(i.quantidade) + '</b> ' + un + '</td>' +
-      '<td class="r"><div class="cot"><input class="min" data-c="min" inputmode="decimal" value="' + (i.qtd_min != null ? brNum(ehCapsula(i) ? i.qtd_min / 1000 : +i.qtd_min) : '') + '" placeholder="–" aria-label="Quantidade mínima de ' + esc(i.descr) + '"> ' + (ehCapsula(i) ? 'mil' : un) + '</div>' +
-        (minAcima ? '<div class="qsug">acima do pedido: o total usa a mínima</div><div class="cot" style="margin-top:3px"><label class="qsug" style="margin:0">Validade do lote</label> <input class="valid" type="date" min="2000-01-01" max="2099-12-31" data-c="val" value="' + (i.validade || '') + '" aria-label="Validade do lote de ' + esc(i.descr) + '"></div>' + (i.validade ? '' : '<div><span class="chip warn">informe a validade do lote</span></div>') : '') + '</td>' +
-      '<td class="r"><div class="cot">' + (i.preco != null ? '<button class="sec" data-c="-5" title="Reduzir 5%">−5%</button><button class="sec" data-c="-10" title="Reduzir 10%">−10%</button>' : '') +
-        '<input data-c="preco" class="' + (i.preco == null ? '' : rasc ? 'p-rasc' : 'p-trav') + '" inputmode="decimal" value="' + (i.preco != null ? brNum(ehCapsula(i) ? i.preco * 1000 : +i.preco) : '') + '" placeholder="' + (ehCapsula(i) ? 'R$ / mil' : 'R$ / ' + un) + '" aria-label="Preço por ' + (ehCapsula(i) ? 'milheiro' : un) + ' de ' + esc(i.descr) + '"></div>' + (ehCapsula(i) ? '<div class="qsug">preço por <b>milheiro</b> (mil cápsulas)</div>' : '') +
+      '<td class="desc">' + esc(i.descr) + (COT_CICLOS.length > 1 ? ' <span class="chip" title="Prazo: ' + (i.fecha_em ? new Date(i.fecha_em).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '') + '">ciclo ' + i.ciclo + '</span>' : '') + (i.fechada && !(i.bonif_aberta && !i.pedido_em) ? ' <span class="chip err">cotação fechada</span>' : '') + (i.habitual ? ' <span class="chip" title="Último lote deste item veio de você">habitual</span>' : '') + (i.novo ? ' <span class="chip warn">novo na cotação</span>' : '') + '</td>' +
+      '<td class="r"><b>' + fmtI.format(i.quantidade) + '</b> <span class="un">' + un + '</span></td>' +
+      '<td class="r"><div class="cot"><input class="min" data-c="min" inputmode="decimal" value="' + (i.qtd_min != null ? brNum(ehCapsula(i) ? i.qtd_min / 1000 : +i.qtd_min) : '') + '" placeholder="–" aria-label="Quantidade mínima de ' + esc(i.descr) + '"><span class="un">' + (ehCapsula(i) ? 'mil' : un) + '</span>' + (minAcima ? '<span class="aviso-min" title="Mínima acima do pedido: o total usa a mínima e a validade do lote é obrigatória">⚠</span>' : '') + '</div></td>' +
+      '<td class="r">' + (minAcima ? '<div class="cot"><input class="valid' + (i.validade ? '' : ' falta') + '" type="date" min="2000-01-01" max="2099-12-31" data-c="val" value="' + (i.validade || '') + '" title="' + (i.validade ? 'Validade do lote' : 'Informe a validade do lote (obrigatória)') + '" aria-label="Validade do lote de ' + esc(i.descr) + '"></div>' : '<span class="mut">–</span>') + '</td>' +
+      '<td class="r"><div class="cot">' + (i.preco != null && !i.fechada ? '<button class="sec" data-c="-5" title="Reduzir 5%">−5%</button><button class="sec" data-c="-10" title="Reduzir 10%">−10%</button>' : '') +
+        '<input data-c="preco" class="' + (i.preco == null ? '' : rasc ? 'p-rasc' : 'p-trav') + '" inputmode="decimal" value="' + (i.preco != null ? brNum(ehCapsula(i) ? i.preco * 1000 : +i.preco) : '') + '" placeholder="' + (ehCapsula(i) ? 'R$ / mil' : 'R$ / ' + un) + '" title="' + (ehCapsula(i) ? 'Preço por milheiro (mil cápsulas)' : 'Preço por ' + un) + (i.lances > 1 ? ' · ' + i.lances + ' lances' : '') + '" aria-label="Preço por ' + (ehCapsula(i) ? 'milheiro' : un) + ' de ' + esc(i.descr) + '"><span class="un">' + (ehCapsula(i) ? '/mil' : '') + '</span></div>' +
         (i.preco == null || i.fechada ? '' : rasc ? '<div><span class="tag-rasc" title="Você pode aumentar ou reduzir até confirmar ou até este horário">✎ corrigível até ' + hhmm(i.rascunho_ate) + ' · ' + minFalta(i.rascunho_ate) + '</span></div>'
           : '<div><span class="tag-trav" title="Preço confirmado: daqui em diante só é possível reduzir' + (i.reducao_livre ? ' (qualquer valor abaixo do atual)' : ', no mínimo 5% de cada vez') + '">🔒 travado · só reduzir</span></div>') +
-                (i.lances > 1 ? '<div class="qsug">' + i.lances + ' lances</div>' : '') + '</td>' +
-      '<td class="r"><div class="cot"><input class="min" data-c="bon" inputmode="decimal" value="' + (+i.bonificacao > 0 ? brNum(ehCapsula(i) ? i.bonificacao / 1000 : +i.bonificacao) : '') + '" placeholder="0"' + (i.preco == null ? ' disabled title="Informe o preço antes da bonificação"' : ' title="Quantidade enviada sem cobrar (ou percentual, ex.: 10%).' + (rasc ? '' : ' Preço confirmado: só pode aumentar.') + '"') + ' aria-label="Bonificação de ' + esc(i.descr) + '"> ' + (ehCapsula(i) ? 'mil' : un) + '</div></td>' +
+                '</td>' +
+      '<td class="r"><div class="cot"><input class="min" data-c="bon" inputmode="decimal" value="' + (+i.bonificacao > 0 ? brNum(ehCapsula(i) ? i.bonificacao / 1000 : +i.bonificacao) : '') + '" placeholder="0"' + (i.preco == null ? ' disabled title="Informe o preço antes da bonificação"' : ' title="Quantidade enviada sem cobrar (ou percentual, ex.: 10%).' + (rasc ? '' : ' Preço confirmado: só pode aumentar.') + '"') + ' aria-label="Bonificação de ' + esc(i.descr) + '"><span class="un">' + (ehCapsula(i) ? 'mil' : un) + '</span></div></td>' +
       '<td class="r">' + (+i.bonificacao > 0 && i.preco_efetivo != null ? '<b style="color:var(--ok)">' + precoTxt(i, i.preco_efetivo) + '</b>' : '<span class="mut">–</span>') + '</td>' +
       '<td class="r">' + (i.preco != null ? fmtR.format(+i.total || 0) : '–') + '</td>' +
-      '<td>' + (i.pedido_em ? '<span class="chip ok" title="Este item está no pedido fechado com você em ' + new Date(i.pedido_em).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + '">✓ pedido fechado com você</span>' : (STATUS_COT[i.status] || '')) + (rasc && !i.fechada && !i.pedido_em ? ' <button class="sec mini conf1" data-confirmar="' + i.cdpro + '" title="Trava o preço (depois só é possível reduzir) e mostra quem ganha">✓ confirmar</button>' : '') + '</td></tr>';
-  }).join('') || '<tr><td colspan="8" class="mut">' + (COT_CICLO ? 'Nenhum item da cotação aberta com este filtro. Desmarque "Só os itens que você costuma fornecer".' : 'Nenhuma cotação aberta no momento. Você recebe um e-mail quando abrir a próxima.') + '</td></tr>';
+      '<td class="qg">' + (i.pedido_em ? '<span class="chip ok" title="Este item está no pedido fechado com você em ' + new Date(i.pedido_em).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + '">✓ pedido fechado com você</span>' : (STATUS_COT[i.status] || '')) + (rasc && !i.fechada && !i.pedido_em ? ' <button class="sec mini conf1" data-confirmar="' + i.cdpro + '" title="Trava o preço (depois só é possível reduzir) e mostra quem ganha">✓ confirmar</button>' : '') + '</td></tr>';
+  }).join('') || '<tr><td colspan="9" class="mut">' + (COT_CICLO ? 'Nenhum item da cotação aberta com este filtro. Desmarque "Só os itens que você costuma fornecer".' : 'Nenhuma cotação aberta no momento. Você recebe um e-mail quando abrir a próxima.') + '</td></tr>';
 }
 function tabela(){
   kpis();
