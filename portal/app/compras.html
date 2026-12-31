@@ -468,7 +468,6 @@
       <button id="fornConfirmar" class="conf-todos" hidden title="Trava os preços em verde: depois só é possível reduzir. O resultado (quem ganha) aparece em seguida.">✓ Confirmar preços</button>
       <span class="leg-cot" id="fornLegenda"><i class="lv"></i>verde: pode corrigir (15 min ou até confirmar) <i class="lr"></i>vermelho: travado, só reduzir</span>
     </div>
-    <div class="forn-ped" id="fornPedidos" hidden></div>
     <div class="bx" id="bxForn" hidden>
       <div><h3>🎁 Bonificação</h3><span class="mut" style="font-size:12.5px">Produtos que você envia <b>sem cobrar</b> para compensar a diferença de preço. Escolha um produto da lista (digite 3 letras) ou escreva um item que não esteja na lista.</span></div>
       <div class="bx-res" id="bxRes" hidden></div>
@@ -482,6 +481,7 @@
       </div>
       <table class="tbl" id="bxTab" hidden><thead><tr><th>Produto bonificado</th><th class="r">Quantidade</th><th class="r" title="Quantidade × preço de referência da Medicinal">Amortiza</th><th></th></tr></thead><tbody id="bxLinhas"></tbody></table>
     </div>
+    <div class="forn-ped" id="fornPedidos" hidden></div>
     <div class="filtros base">
       <div><label for="fBusca">Buscar (código ou descrição)</label><input id="fBusca" placeholder="ex.: 10928, pullulan"></div>
       <div><label for="fAtivo" title="Item marcado na caixa do código = inativo (fica fora do ciclo)">Itens</label><select id="fAtivo"><option value="todos" selected>Todos</option><option value="ativos">Ativos</option><option value="inativos">Inativados</option></select></div>
@@ -1517,7 +1517,10 @@ async function carregaCotacao(){
   var bjan = (COT_CICLOS || []).filter(function(c){ return c.bonif_ate; })[0];
   if (bjan && COT_FECHADA) { fp.hidden = false; fp.className = 'prazo'; fp.textContent = 'Preços travados. Você ainda pode lançar BONIFICAÇÃO até ' + new Date(bjan.bonif_ate).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + '.'; }
   var livre = COTS.length && COTS.every(function(i){ return i.reducao_livre; });
-  $('fornRegra').textContent = 'Informe o preço por unidade e a quantidade mínima de venda. Você pode corrigir o preço por 15 minutos; depois de confirmado, só é possível reduzir' + (livre ? ' (qualquer valor abaixo do atual: digite o novo preço no campo).' : ', no mínimo 5% de cada vez.');
+  var fase = !!(bjan && COT_FECHADA);
+  $('fornLegenda').hidden = fase;
+  if (fase) $('fornRegra').innerHTML = '<b>Fase de bonificação:</b> os preços estão travados. Lance no <b>quadro verde 🎁 Bonificação</b> logo abaixo os produtos que vai enviar sem cobrar para cobrir a diferença de preço.';
+  else $('fornRegra').textContent = 'Informe o preço por unidade e a quantidade mínima de venda. Você pode corrigir o preço por 15 minutos; depois de confirmado, só é possível reduzir' + (livre ? ' (qualquer valor abaixo do atual: digite o novo preço no campo).' : ', no mínimo 5% de cada vez.');
   bxCarrega().catch(function(){});
   var nh = COTS.filter(function(i){ return i.habitual; }).length;
   $('fornHabN').textContent = '(' + nh + ')'; $('fornEscopo').disabled = !nh; if (!nh) $('fornEscopo').checked = false;
