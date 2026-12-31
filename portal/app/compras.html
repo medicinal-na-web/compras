@@ -308,6 +308,12 @@
 #cmproot .ng-abas button.fechado{background:var(--okbg); border-color:var(--ok); color:var(--ok); font-weight:700}
 #cmproot .ng-abas button.fechado[aria-selected="true"]{background:var(--ok); color:#fff}
 #cmproot .ng-abas button.fechado[aria-selected="true"] small{color:#fff}
+#cmproot .bx{border:2px solid var(--ok); background:var(--okbg); border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:8px}
+#cmproot .bx h3{margin:0; font-size:15px; color:var(--ok)}
+#cmproot .bx .bx-form{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+#cmproot .bx .bx-form input,#cmproot .bx .bx-form select{padding:5px 8px; font-size:13px}
+#cmproot .bx table{background:var(--card); border-radius:8px}
+#cmproot .bx td{padding:4px 8px; font-size:13px}
 #cmproot .ng-ciclos{display:flex; flex-wrap:wrap; gap:6px}
 #cmproot .ng-ciclos button{font-size:12.5px; font-weight:700; padding:5px 12px; border-radius:999px; border:1.5px solid var(--neg); background:var(--card); color:var(--neg); white-space:nowrap}
 #cmproot .ng-ciclos button small{font-weight:600; opacity:.8; margin-left:4px}
@@ -456,6 +462,18 @@
       <span class="leg-cot" id="fornLegenda"><i class="lv"></i>verde: pode corrigir (15 min ou até confirmar) <i class="lr"></i>vermelho: travado, só reduzir</span>
     </div>
     <div class="forn-ped" id="fornPedidos" hidden></div>
+    <div class="bx" id="bxForn" hidden>
+      <div><h3>🎁 Bonificação</h3><span class="mut" style="font-size:12.5px">Produtos que você envia <b>sem cobrar</b> para compensar a diferença de preço. Escolha um produto da lista (digite 3 letras) ou escreva um item que não esteja na lista.</span></div>
+      <div class="bx-form">
+        <select id="bxCiclo" aria-label="Ciclo" hidden></select>
+        <input id="bxProd" list="dlBx" placeholder="Produto: digite e escolha da lista, ou escreva o item" style="flex:1 1 320px" autocomplete="off" aria-label="Produto bonificado"><datalist id="dlBx"></datalist>
+        <input id="bxUn" placeholder="Unid." style="width:80px" aria-label="Unidade">
+        <input id="bxQtd" inputmode="decimal" placeholder="Quantidade" style="width:120px" aria-label="Quantidade bonificada">
+        <button id="bxAdd">+ Adicionar bonificação</button>
+        <span class="msg" id="bxMsg" role="status"></span>
+      </div>
+      <table class="tbl" id="bxTab" hidden><thead><tr><th>Produto bonificado</th><th class="r">Quantidade</th><th></th><th></th></tr></thead><tbody id="bxLinhas"></tbody></table>
+    </div>
     <div class="filtros base">
       <div><label for="fBusca">Buscar (código ou descrição)</label><input id="fBusca" placeholder="ex.: 10928, pullulan"></div>
       <div><label for="fAtivo" title="Item marcado na caixa do código = inativo (fica fora do ciclo)">Itens</label><select id="fAtivo"><option value="todos" selected>Todos</option><option value="ativos">Ativos</option><option value="inativos">Inativados</option></select></div>
@@ -1489,9 +1507,59 @@ async function carregaCotacao(){
   if (COT_FECHA) { fp.className = 'prazo' + (COT_FECHADA ? ' fim' : ''); fp.textContent = COT_FECHADA ? 'Cotação fechada em ' + new Date(COT_FECHA).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + ': não aceita mais alterações.' : 'Prazo: até ' + new Date(COT_FECHA).toLocaleString('pt-BR', {weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + ' (horário de Brasília)'; }
   var livre = COTS.length && COTS.every(function(i){ return i.reducao_livre; });
   $('fornRegra').textContent = 'Informe o preço por unidade e a quantidade mínima de venda. Você pode corrigir o preço por 15 minutos; depois de confirmado, só é possível reduzir' + (livre ? ' (qualquer valor abaixo do atual: digite o novo preço no campo).' : ', no mínimo 5% de cada vez.');
+  bxCarrega().catch(function(){});
   var nh = COTS.filter(function(i){ return i.habitual; }).length;
   $('fornHabN').textContent = '(' + nh + ')'; $('fornEscopo').disabled = !nh; if (!nh) $('fornEscopo').checked = false;
 }
+var BX = [], BX_BUSCA = [], BX_T = null;
+function bxCiclosAbertos(){ return (COT_CICLOS || []).filter(function(c){ return !c.fechada; }); }
+async function bxCarrega(){ if (!PERM || !PERM.forn) return; BX = await rpc('compras_bonif_extra_listar', {}) || []; bxDesenha(); }
+function bxDesenha(){
+  var ab = bxCiclosAbertos(), box = $('bxForn');
+  box.hidden = !ab.length && !BX.length; if (box.hidden) return;
+  var sel = $('bxCiclo'), atual = sel.value;
+  sel.innerHTML = ab.map(function(c){ return '<option value="' + c.id + '">Ciclo ' + c.id + '</option>'; }).join('');
+  if (atual && ab.some(function(c){ return String(c.id) === atual; })) sel.value = atual;
+  sel.hidden = ab.length < 2;
+  ['bxProd', 'bxUn', 'bxQtd', 'bxAdd'].forEach(function(id){ $(id).disabled = !ab.length; });
+  var multi = (COT_CICLOS || []).length > 1;
+  $('bxTab').hidden = !BX.length;
+  $('bxLinhas').innerHTML = BX.map(function(b){
+    var fech = !ab.some(function(c){ return c.id === b.ciclo; });
+    return '<tr><td>' + esc(b.descr) + (b.cdpro ? '' : ' <span class="chip" title="Item digitado (fora do cadastro)">digitado</span>') + (multi ? ' <span class="chip">ciclo ' + b.ciclo + '</span>' : '') + '</td><td class="r"><b>' + fmtI.format(b.quantidade) + '</b> ' + esc(b.unida || '') + '</td><td><span class="chip ok">sem cobrança</span></td><td class="r">'
+      + (fech ? '' : '<button class="sec mini" data-bxdel="' + b.id + '" title="Remover esta bonificação" aria-label="Remover ' + esc(b.descr) + '">✕</button>') + '</td></tr>';
+  }).join('');
+}
+$('bxProd').addEventListener('input', function(){
+  var v = $('bxProd').value.trim(), m = BX_BUSCA.filter(function(x){ return x.descr === v; })[0];
+  if (m) { $('bxUn').value = m.unida || ''; $('bxUn').readOnly = true; return; }
+  $('bxUn').readOnly = false;
+  clearTimeout(BX_T); if (v.length < 3) return;
+  BX_T = setTimeout(async function(){
+    try{ BX_BUSCA = await rpc('compras_bonif_produto_buscar', {p_q: v}) || []; }catch(e){ return; }
+    $('dlBx').innerHTML = BX_BUSCA.map(function(x){ return '<option value="' + esc(x.descr) + '">' + esc(x.unida || '') + '</option>'; }).join('');
+  }, 300);
+});
+$('bxAdd').addEventListener('click', async function(){
+  var v = $('bxProd').value.trim(), m = BX_BUSCA.filter(function(x){ return x.descr === v; })[0], q = lerNum($('bxQtd').value), u = $('bxUn').value.trim();
+  var ci = +$('bxCiclo').value || (bxCiclosAbertos()[0] || {}).id;
+  $('bxMsg').textContent = ''; $('bxMsg').classList.remove('e');
+  if (!v) { $('bxMsg').textContent = 'Escolha ou escreva o produto.'; $('bxMsg').classList.add('e'); return; }
+  if (!m && !u) { $('bxMsg').textContent = 'Item fora da lista: informe a unidade (ex.: G, UN, ML).'; $('bxMsg').classList.add('e'); return; }
+  if (!(q > 0)) { $('bxMsg').textContent = 'Informe a quantidade.'; $('bxMsg').classList.add('e'); return; }
+  $('bxAdd').disabled = true;
+  try{
+    await rpc('compras_bonif_extra_salvar', {p_ciclo: ci, p_cdpro: m ? m.cdpro : null, p_descr: m ? null : v, p_unida: m ? null : u, p_qtd: q});
+    $('bxProd').value = $('bxUn').value = $('bxQtd').value = ''; $('bxUn').readOnly = false;
+    await bxCarrega(); $('bxMsg').textContent = 'Bonificação adicionada.';
+  }catch(e){ $('bxMsg').textContent = e.message; $('bxMsg').classList.add('e'); }
+  finally{ $('bxAdd').disabled = false; }
+});
+$('bxQtd').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('bxAdd').click(); });
+$('bxLinhas').addEventListener('click', async function(e){
+  var b = e.target.closest('button[data-bxdel]'); if (!b) return; b.disabled = true;
+  try{ await rpc('compras_bonif_extra_remover', {p_id: +b.dataset.bxdel}); await bxCarrega(); }catch(er){ $('bxMsg').textContent = er.message; $('bxMsg').classList.add('e'); b.disabled = false; }
+});
 async function bonificar(cd, qtd, ciclo){
   $('msgCopia').textContent = ''; $('msgCopia').classList.remove('e');
   try{
@@ -1570,11 +1638,21 @@ setInterval(function(){
 var NG = null, NG_CICLO = null, NG_ABERTO = {}, NG_FORN = '', NG_PCONF = false, NG_CONS = false;
 async function negociacao(){
   $('ngMsg').textContent = 'Carregando…';
-  try{ NG = await rpc('compras_negociacao', NG_CICLO ? {p_ciclo: NG_CICLO} : {}); $('ngMsg').textContent = ''; }
+  try{ NG = await rpc('compras_negociacao', NG_CICLO ? {p_ciclo: NG_CICLO} : {}); $('ngMsg').textContent = '';
+       NG_BX = NG && NG.ciclo ? (await rpc('compras_bonif_extra_listar', {p_ciclo: NG.ciclo.id}).catch(function(){ return []; }) || []) : []; }
   catch(e){ falha(e); $('ngMsg').textContent = ''; return; }
   desenhaNegociacao();
 }
-var NG_CONF = false;
+var NG_CONF = false, NG_BX = [];
+function ngBxHtml(cn){
+  var bx = NG_BX.filter(function(b){ return b.cnpj === cn; }); if (!bx.length) return '';
+  var v = bx.reduce(function(s, b){ return s + (+b.valor_ref || 0); }, 0), semRef = bx.filter(function(b){ return b.valor_ref == null; }).length;
+  var sobre = NG.itens.filter(function(i){ return i.escolhido && i.escolhido.cnpj === cn && +i.preco_ref > 0; })
+    .reduce(function(s, i){ var q = Math.max(+i.quantidade || 0, +i.escolhido.qtd_min || 0), d = (+i.escolhido.preco - +i.preco_ref) * q; return s + (d > 0 ? d : 0); }, 0);
+  var tit = bx.map(function(b){ return b.descr + ': ' + fmtI.format(b.quantidade) + ' ' + (b.unida || '') + (b.valor_ref != null ? ' (≈ ' + fmtR.format(b.valor_ref) + ')' : ' (sem preço de referência)'); }).join('\n');
+  return '<div class="qsug" style="color:var(--ok); font-weight:700" title="' + esc(tit) + '">🎁 Bonificação extra: ' + bx.length + (bx.length === 1 ? ' item' : ' itens') + ' · ≈ ' + fmtR.format(v) + ' a preço de referência' + (semRef ? ' (+' + semRef + ' sem referência)' : '')
+    + (sobre > 0 ? ' · cobre ' + Math.round(v / sobre * 100) + '% do sobrepreço de ' + fmtR.format(sobre) : '') + '</div>';
+}
 function desenhaNegociacao(){
   if (!NG) return;
   var c = NG.ciclo;
@@ -1952,14 +2030,14 @@ function abasNegociacao(c, pedidos){
   var f = fs.filter(function(x){ return x.cnpj === NG_FORN; })[0], p = pedidos[NG_FORN];
   b.hidden = false; b.classList.toggle('fechado', !!p);
   if (p) {
-    b.innerHTML = '<div><b>✓ Pedido fechado</b> · ' + esc(f.fornecedor) + ' · ' + fmtI.format(p.itens) + (p.itens === 1 ? ' item' : ' itens') + ' · <b>' + fmtR.format(p.total) + '</b>'
+    b.innerHTML = '<div><b>✓ Pedido fechado</b> · ' + esc(f.fornecedor) + ' · ' + fmtI.format(p.itens) + (p.itens === 1 ? ' item' : ' itens') + ' · <b>' + fmtR.format(p.total) + '</b>' + ngBxHtml(NG_FORN)
       + '<div class="qsug">Fechado em ' + dataHora(p.fechado_em) + ' por ' + esc(p.fechado_por) + ' · e-mail ' + (EMAIL_ST[p.email] || p.email || '–') + ((p.email_para || []).length ? ' (' + esc(p.email_para.join(', ')) + ')' : '') + '</div></div>'
       + ('<button class="sec mini" id="ngReabrir" title="Desfaz o fechamento para alterar: fornecedor escolhido, preço e quantidade voltam a poder mudar. Ao fechar de novo, o fornecedor recebe um e-mail de PEDIDO ALTERADO que substitui o anterior.">Reabrir pedido</button>');
     return;
   }
   var nJ = NG.itens.filter(function(i){ return i.justificar && !i.pedido_fechado && i.escolhido && i.escolhido.cnpj === NG_FORN; }).length;
   var n = f.itens, aviso = !c.fechado_para_fornecedor && c.status === 'aberto' ? ' <span class="qsug" title="A cotação ainda está aberta: ao fechar, este fornecedor não altera mais os preços deste ciclo.">· cotação ainda aberta</span>' : '';
-  b.innerHTML = '<div><b>Pedido de ' + esc(f.fornecedor) + '</b> · ' + fmtI.format(n) + (n === 1 ? ' item ganho' : ' itens ganhos') + ' · <b>' + fmtR.format(f.total) + '</b>' + aviso + '</div>'
+  b.innerHTML = '<div><b>Pedido de ' + esc(f.fornecedor) + '</b> · ' + fmtI.format(n) + (n === 1 ? ' item ganho' : ' itens ganhos') + ' · <b>' + fmtR.format(f.total) + '</b>' + aviso + ngBxHtml(NG_FORN) + '</div>'
     + (n && nJ ? '<div class="qsug" style="color:var(--err); font-weight:700" title="Preço mais de 10% acima da referência: clique em JUSTIFICAR COMPRA nos itens (filtro Mostrar → Compras a justificar) para poder fechar o pedido.">' + fmtI.format(nJ) + (nJ === 1 ? ' compra a justificar' : ' compras a justificar') + (ME && ME.papel === 'admin' ? ' · como administrador você pode fechar sem justificar (fica registrado)' : ' antes de fechar') + '</div>' : '')
     + '<button class="sec mini" id="ngNegociar" title="Monta um texto para colar no WhatsApp pedindo a este fornecedor que reduza os itens cotados acima do preço de referência">NEGOCIAR</button>'
     + (n && nJ && !(ME && ME.papel === 'admin') ? '<button class="mini" disabled title="Justifique as compras marcadas antes de fechar">Pedido fechado ✓</button>' : n ? '<button class="mini ok" id="ngFecharPedido">' + (NG_PCONF ? 'Confirmar: fechar e enviar e-mail ao fornecedor (cópia para você)' : 'Pedido fechado ✓') + '</button>' : '<span class="mut">Nenhum item ganho por este fornecedor.</span>');
